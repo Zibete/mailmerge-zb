@@ -5,12 +5,7 @@
  * Cada función pública es un envoltorio de una línea que conecta
  * `createServices_()` con su `…_`, que recibe `deps` y se prueba con falsos.
  * Reciben solo datos mínimos (token, número de fila, formulario de
- * configuración, clave de encabezados y el booleano de consentimiento de
- * D-47) y devuelven JSON plano con los textos saneados (D-44).
- *
- * `applyColumnSetup_` vive en `Setup.js` y `cancelConfirmation_` en
- * `Confirmation.js`: este archivo define sus envoltorios pero no los redefine
- * (todos los archivos comparten el espacio global de Apps Script).
+ * configuración y consentimientos) y devuelven JSON plano (D-44).
  */
 
 const MENU_TITLE_ = 'Mail Merge';
@@ -34,16 +29,8 @@ function getPanelState() {
   return getPanelState_(createServices_());
 }
 
-function saveConfig(input) {
-  return saveConfig_(createServices_(), input);
-}
-
-function validateCampaign() {
-  return validateCampaign_(createServices_());
-}
-
-function applyColumnSetup(expectedHeaderKey) {
-  return applyColumnSetup_(createServices_(), expectedHeaderKey);
+function validateCampaign(input) {
+  return validateCampaign_(createServices_(), input);
 }
 
 function prepareTestSend(rowNumber) {
@@ -97,7 +84,7 @@ function draftDateText_(value) {
 /**
  * Estado inicial del panel: `{ sheets, drafts, senders, current }`. Las
  * pestañas excluyen la de registro V1 (D-32); `current` es la configuración
- * guardada, con `campaignName` (D-39), o `null`. Solo lectura: no lee la
+ * guardada o `null`. Solo lectura: no lee la
  * pestaña de la campaña.
  */
 function getPanelState_(deps) {
@@ -123,72 +110,28 @@ function getPanelState_(deps) {
           draftId: String(current.draftId || ''),
           from: String(current.from || ''),
           replyTo: String(current.replyTo || ''),
-          campaignName: String(current.campaignName || ''),
         }
       : null,
   };
 }
 
-/**
- * Revalida en el servidor todo lo que llega del formulario (R-02, R-04, D-39)
- * y solo entonces guarda; ante cualquier problema lanza un `Error` con
- * mensaje en español, que la sidebar muestra, sin llamar a `setConfig`.
- */
-function saveConfig_(deps, input) {
+// Valida el formulario y persiste solo una configuración comprobada por el preflight.
+// No escribe la hoja, Gmail ni caché. El diagnóstico puede contener errores de filas.
+function validateCampaign_(deps, input) {
   const source = input || {};
-
   const sheetIdText = source.sheetId === undefined || source.sheetId === null ? '' : String(source.sheetId).trim();
-  if (!/^\d+$/.test(sheetIdText)) {
-    throw new Error('Elegí una pestaña válida para la campaña.');
+  const sheetId = /^\d+$/.test(sheetIdText) ? Number(sheetIdText) : null;
+  const config = {
+    sheetId: Number.isSafeInteger(sheetId) ? sheetId : null,
+    draftId: String(source.draftId || ''),
+    from: String(source.from || '').trim(),
+    replyTo: String(source.replyTo || '').trim(),
+  };
+  const report = buildPreflight_(deps, config);
+  if (report.configValid) {
+    deps.props.setConfig(config);
   }
-  const sheetId = Number(sheetIdText);
-  const sheet = deps.sheets.listSheets().filter(function (item) {
-    return item.id === sheetId;
-  })[0];
-  if (!sheet) {
-    throw new Error('La pestaña elegida ya no existe; volvé a abrir el panel.');
-  }
-  if (sheet.name === LEGACY_LOG_SHEET_NAME) {
-    throw new Error('La pestaña de registro no se puede usar como campaña.');
-  }
-
-  const draftId = String(source.draftId || '');
-  const draftExists = deps.gmail.listDrafts().some(function (draft) {
-    return draft.id === draftId;
-  });
-  if (draftId === '' || !draftExists) {
-    throw new Error('El borrador elegido no existe en tu cuenta de Gmail.');
-  }
-
-  const from = String(source.from || '').trim();
-  if (from === '' || listSenders_(deps).indexOf(from) === -1) {
-    throw new Error('El remitente elegido no está autorizado: usá tu cuenta o uno de tus alias de Gmail.');
-  }
-
-  const replyTo = String(source.replyTo || '').trim();
-  if (replyTo !== '' && !isValidEmail_(replyTo)) {
-    throw new Error('El Reply-To no es una dirección válida (una sola dirección, sin espacios).');
-  }
-
-  const campaignName =
-    source.campaignName === undefined || source.campaignName === null ? '' : sanitizeHeaderValue_(source.campaignName);
-  if (campaignName.length > LIMITS.MAX_CAMPAIGN_NAME_CHARS) {
-    throw new Error(
-      'El nombre de campaña no puede superar ' + LIMITS.MAX_CAMPAIGN_NAME_CHARS + ' caracteres.'
-    );
-  }
-
-  const config = { sheetId: sheetId, draftId: draftId, from: from, replyTo: replyTo, campaignName: campaignName };
-  deps.props.setConfig(config);
-  return config;
-}
-
-/**
- * `ValidationView` de la campaña configurada. Solo lectura (AC-33): cero
- * envíos y cero escrituras en la hoja, la caché o la configuración, sin lock.
- */
-function validateCampaign_(deps) {
-  return buildValidationView_(buildPreflight_(deps, deps.props.getConfig()));
+  return buildValidationView_(report);
 }
 
 // Confirmación de la prueba de una fila (D-40). No escribe la hoja.
