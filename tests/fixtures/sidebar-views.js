@@ -13,12 +13,12 @@ const TOKEN = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 const TOKEN_2 = '1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e';
 const TEST_TOKEN = '2c3d4e5f-6a7b-4c8d-ae9f-1a2b3c4d5e6f';
 
-const CONSENT_ROWS = [{ rowNumber: 3, columns: ['Campaña'] }];
+const CONSENT_ROWS = [{ rowNumber: 3, columns: ['Detalle'] }];
 const CONSENT_TEXT =
-  'Acepto que se reemplacen los valores existentes de Fecha, Campaña o Detalle en 1 fila: fila 3 (Campaña)';
+  'Acepto reemplazar los valores existentes de Fecha o Detalle en 1 fila: fila 3 (Detalle)';
 const TEST_CONSENT_ROWS = [{ rowNumber: 2, columns: ['Fecha', 'Detalle'] }];
 const TEST_CONSENT_TEXT =
-  'Acepto que se reemplacen los valores existentes de Fecha, Campaña o Detalle en 1 fila: fila 2 (Fecha, Detalle)';
+  'Acepto reemplazar los valores existentes de Fecha o Detalle en 1 fila: fila 2 (Fecha, Detalle)';
 
 function inMinutes(minutes) {
   return new Date(Date.now() + minutes * 60000).toISOString();
@@ -45,7 +45,6 @@ function panelState(overrides = {}) {
       draftId: 'draft-1',
       from: 'alias@example.test',
       replyTo: 'respuestas@example.test',
-      campaignName: 'Otoño 2026',
     },
     ...overrides,
   };
@@ -57,7 +56,8 @@ function baseValidation() {
   return {
     ok: true,
     globalErrors: [],
-    setup: null,
+    configValid: true,
+    structure: { required: ['Email Address', 'Resultado', 'Fecha', 'Detalle'].map((name) => ({ name, status: 'present' })), fields: [{ name: 'First Name', status: 'present' }], attachments: true },
     sheetName: 'Campaña otoño',
     subject: 'Hola {{First Name}}',
     from: USER,
@@ -77,7 +77,6 @@ function baseValidation() {
   };
 }
 
-const SETUP_HEADER_KEY = '["Email Address","Mail Merge Status","Scheduled Date"]';
 
 // Variantes: 'ok', 'setup', 'setup-bloqueado', 'bloqueada', 'consentimiento',
 // 'cuota-nula', 'cuota-corta', 'todo-excluido', 'sobrescritura'.
@@ -95,43 +94,13 @@ function validationView(variant = 'ok', overrides = {}) {
       };
       break;
     case 'setup':
-      view = {
-        ...baseValidation(),
-        ok: false,
-        globalErrors: ['La pestaña tiene encabezados de la versión anterior; usá "Preparar columnas"'],
-        setup: {
-          needed: true,
-          headerKey: SETUP_HEADER_KEY,
-          renames: [
-            { column: 1, from: 'Mail Merge Status', to: 'Resultado' },
-            { column: 2, from: 'Scheduled Date', to: 'Fecha' },
-          ],
-          appends: [
-            { column: 3, name: 'Campaña' },
-            { column: 4, name: 'Detalle' },
-          ],
-          errors: [],
-          blockedRows: [],
-        },
-        counts: { valid: 0, invalid: 0, excluded: 0 },
-        excludedByReason: [],
-        rows: [],
-        invalidRows: [],
-      };
-      break;
     case 'setup-bloqueado':
       view = {
-        ...baseValidation(),
-        ok: false,
+        ...baseValidation(), ok: false,
         globalErrors: ['Faltan columnas'],
-        setup: {
-          needed: true,
-          headerKey: SETUP_HEADER_KEY,
-          renames: [],
-          appends: [],
-          errors: ['La fila 4 tiene Scheduled Date con valor y el estado vacío'],
-          blockedRows: [4],
-        },
+        structure: { required: [{ name: 'Detalle', status: 'missing' }], fields: [{ name: 'First Name', status: 'missing' }], attachments: false },
+        counts: { valid: 0, invalid: 0, excluded: 0 },
+        excludedByReason: [], rows: [], invalidRows: [],
       };
       break;
     case 'bloqueada':
@@ -169,7 +138,7 @@ function validationView(variant = 'ok', overrides = {}) {
         ...baseValidation(),
         overwriteRows: [
           { rowNumber: 2, columns: ['Fecha', 'Detalle'] },
-          { rowNumber: 3, columns: ['Campaña'] },
+          { rowNumber: 3, columns: ['Detalle'] },
         ],
       };
       break;

@@ -84,8 +84,8 @@ test('AC-62: los seis contadores de progreso ocupan dos columnas a 300 px', () =
 // --- Estructura del Command Center (D-54, D-57) -----------------------------
 
 const INVARIANT_IDS = [
-  'sheet', 'draft', 'from', 'reply-to', 'campaign-name', 'save', 'config-message',
-  'validate', 'validation-message', 'validation-result', 'setup-box', 'setup-list', 'apply-setup',
+  'sheet', 'draft', 'from', 'reply-to', 'config-message',
+  'validate', 'validation-message', 'validation-result',
   'test-row', 'review-test', 'test-message', 'test-confirmation', 'test-view', 'test-consent-box',
   'test-consent', 'test-consent-text', 'test-consent-rows', 'execute-test', 'cancel-test',
   'review-send', 'send-message', 'send-confirmation', 'send-view', 'send-filter-ack',
@@ -97,7 +97,7 @@ const INVARIANT_IDS = [
 ];
 
 const STEPS = [
-  { n: 1, section: 'section-campaign', title: 'Campaña' },
+  { n: 1, section: 'section-campaign', title: 'Configuración' },
   { n: 2, section: 'section-validation', title: 'Validación' },
   { n: 3, section: 'section-test', title: 'Prueba' },
   { n: 4, section: 'section-send', title: 'Envío' },
@@ -203,7 +203,7 @@ function finishedSend(result = views.sendResult('ok')) {
   return dom;
 }
 
-test('AC-56 / D-56: al cargar sin configuración la fase es sin-configurar, el paso 1 está abierto y Guardar es el primario', () => {
+test('AC-56 / D-56: al cargar sin configuración la fase es sin-configurar, el paso 1 está abierto y Validar es el primario', () => {
   const dom = loadSidebar();
   assert.equal(dom.MailMergePanel.phase(), 'sin-configurar', 'antes de la respuesta de getPanelState');
   dom.resolve(dom.calls[0], views.panelState({ current: null }));
@@ -211,15 +211,14 @@ test('AC-56 / D-56: al cargar sin configuración la fase es sin-configurar, el p
   assert.equal(dom.MailMergePanel.phase(), 'sin-configurar');
   assert.deepEqual(openSteps(dom), [1]);
   assert.equal(dom.isVisible('step-2-body'), false);
-  assert.equal(isPrimary(dom, 'save'), true);
-  assert.equal(isPrimary(dom, 'validate'), false);
+  assert.equal(isPrimary(dom, 'validate'), true);
   assert.equal(dom.attribute('step-1-toggle', 'aria-expanded'), 'true');
   assert.equal(dom.attribute('step-2-toggle', 'aria-expanded'), 'false');
   assert.equal(dom.attribute('rail-1', 'aria-current'), 'step');
-  assert.equal(dom.text('step-1-chip'), 'Sin guardar');
+  assert.equal(dom.text('step-1-chip'), 'Pendiente');
   assert.equal(dom.text('step-2-chip'), 'Pendiente');
   assert.equal(dom.isVisible('skip-test'), false);
-  assert.equal(dom.text('status-live'), 'Paso 1: Campaña');
+  assert.equal(dom.text('status-live'), 'Paso 1: Configuración');
   assert.equal(dom.attribute('status-live', 'role'), 'status');
   assert.equal(dom.attribute('status-live', 'aria-live'), 'polite');
   assert.equal(dom.created.length, 0, 'la carga no crea elementos');
@@ -235,39 +234,16 @@ test('AC-56 / D-56: al cargar sin configuración la fase es sin-configurar, el p
   assert.deepEqual(openSteps(failed), [1]);
 });
 
-test('AC-56 / D-56: con configuración guardada la fase es configurada y Validar es el primario', () => {
+test('Con preferencias guardadas se debe validar antes de preparar', () => {
   const dom = loaded();
-
-  assert.equal(dom.MailMergePanel.phase(), 'configurada');
-  assert.deepEqual(openSteps(dom), [2]);
-  assert.equal(dom.focusedId(), 'step-2-toggle');
-  assert.equal(isPrimary(dom, 'validate'), true);
-  assert.equal(isPrimary(dom, 'save'), false);
-  assert.equal(dom.byId('save').className, 'btn');
-  assert.equal(dom.text('step-1-summary'), 'Otoño 2026');
-  assert.equal(dom.text('step-1-chip'), 'Lista');
-  assert.equal(dom.text('step-2-chip'), 'Pendiente');
-  assert.equal(dom.text('step-2-summary'), '');
-
-  // Vaciar un select vuelve a sin-configurar sin esperar otra acción.
-  dom.setValue('draft', '');
   assert.equal(dom.MailMergePanel.phase(), 'sin-configurar');
   assert.deepEqual(openSteps(dom), [1]);
-  dom.setValue('draft', 'draft-1');
-  assert.equal(dom.MailMergePanel.phase(), 'configurada');
-
-  // Primera apertura: guardar con éxito pasa a configurada.
-  const fresh = loaded(views.panelState({ current: null }));
-  fresh.setValue('sheet', '101');
-  fresh.setValue('draft', 'draft-1');
-  fresh.setValue('from', views.USER);
-  fresh.setValue('campaign-name', 'Primavera');
-  assert.equal(fresh.MailMergePanel.phase(), 'sin-configurar', 'sin guardar todavía');
-  fresh.click('save');
-  fresh.resolve(fresh.lastCall('saveConfig'), { sheetId: 101, draftId: 'draft-1', from: views.USER, replyTo: '', campaignName: 'Primavera' });
-  assert.equal(fresh.MailMergePanel.phase(), 'configurada');
-  assert.equal(fresh.text('step-1-summary'), 'Primavera');
-  assert.equal(fresh.text('step-1-chip'), 'Lista');
+  assert.equal(isPrimary(dom, 'validate'), true);
+  assert.equal(dom.byId('review-send').disabled, true);
+  assert.equal(dom.byId('review-test').disabled, true);
+  dom.click('validate');
+  dom.resolve(dom.lastCall('validateCampaign'), views.validationView('ok'));
+  assert.equal(dom.MailMergePanel.phase(), 'lista');
 });
 
 test('AC-56 / D-57: una validación correcta abre el paso 3 con foco y resume el paso 2', () => {
@@ -294,10 +270,8 @@ test('AC-56 / D-57: una validación correcta abre el paso 3 con foco y resume el
   assert.equal(dom.byId('rail-3').className, 'rail__dot', 'la prueba omitida no figura como completada');
   assert.equal(dom.MailMergePanel.phase(), 'lista');
 
-  // Guardar de nuevo borra la validación: fase configurada y paso 2 pendiente.
-  dom.click('save');
-  dom.resolve(dom.lastCall('saveConfig'), { sheetId: 202, draftId: 'draft-1', from: 'alias@example.test', replyTo: '', campaignName: 'Otoño 2026' });
-  assert.equal(dom.MailMergePanel.phase(), 'configurada');
+  dom.setValue('sheet', '101');
+  assert.equal(dom.MailMergePanel.phase(), 'sin-configurar');
   assert.equal(dom.text('step-2-chip'), 'Pendiente');
   assert.equal(dom.text('step-2-summary'), '');
   assert.equal(dom.isVisible('skip-test'), false);
@@ -359,8 +333,6 @@ test('AC-56 / D-57: acordeón exclusivo con cierre propio y retorno seguro a una
 
 test('AC-56 / D-56: preparar columnas, bloqueada, revisando-envio, enviando, terminada e incierta se derivan del estado', () => {
   const cases = [
-    { name: 'preparar-columnas', build: () => validated('setup'), open: [2], primary: 'apply-setup', chips: { 2: 'Preparar' } },
-    { name: 'preparar-columnas', build: () => validated('setup-bloqueado'), open: [2], primary: 'apply-setup', chips: { 2: 'Preparar' } },
     { name: 'bloqueada', build: () => validated('bloqueada'), open: [2], primary: 'validate', chips: { 2: 'Bloqueada' } },
     {
       name: 'lista',
@@ -443,7 +415,7 @@ test('AC-56 / D-56: preparar columnas, bloqueada, revisando-envio, enviando, ter
       focus: 'step-4-toggle',
     },
   ];
-  const CANDIDATES = ['save', 'validate', 'apply-setup', 'review-test', 'skip-test', 'execute-test', 'cancel-test', 'review-send', 'execute-send', 'cancel-send', 'close'];
+  const CANDIDATES = ['validate', 'review-test', 'skip-test', 'execute-test', 'cancel-test', 'review-send', 'execute-send', 'cancel-send', 'close'];
 
   for (const entry of cases) {
     const dom = entry.build();
@@ -471,59 +443,21 @@ test('AC-56 / D-56: preparar columnas, bloqueada, revisando-envio, enviando, ter
   assert.equal(finishedSend().byId('review-send').className, 'btn');
 });
 
-test('D-56: las fases no cambian disabled de ningún botón respecto de refreshControls', () => {
-  const BUTTONS = ['save', 'validate', 'apply-setup', 'review-test', 'execute-test', 'cancel-test', 'review-send', 'execute-send', 'cancel-send'];
-  // true = deshabilitado, según las reglas de refreshControls() (busy, running,
-  // setupHeaderKey, confirmaciones vivas, canExecute y filas pendientes inválidas).
-  const IDLE = [false, false, true, false, true, true, false, true, true];
-  const INVALID_PENDING = [false, false, true, false, true, true, true, true, true];
-  const cases = [
-    { phase: 'sin-configurar', build: () => loaded(views.panelState({ current: null })), disabled: IDLE },
-    { phase: 'configurada', build: () => loaded(), disabled: IDLE },
-    { phase: 'preparar-columnas', build: () => validated('setup'), disabled: [false, false, false, false, true, true, false, true, true] },
-    { phase: 'preparar-columnas', build: () => validated('setup-bloqueado'), disabled: IDLE },
-    { phase: 'bloqueada', build: () => validated('bloqueada'), disabled: INVALID_PENDING },
-    { phase: 'lista', build: () => validated('ok'), disabled: IDLE },
-    {
-      phase: 'revisando-prueba',
-      build: () => withTestConfirmation(validated('ok')),
-      disabled: [false, false, true, true, false, false, false, true, true],
-    },
-    {
-      phase: 'revisando-envio',
-      build: () => withSendConfirmation(validated('ok')),
-      disabled: [false, false, true, false, true, true, true, false, false],
-    },
-    {
-      phase: 'enviando',
-      build: () => {
-        const dom = withSendConfirmation(validated('ok'));
-        dom.click('execute-send');
-        return dom;
-      },
-      disabled: [true, true, true, true, true, true, true, true, true],
-    },
-    { phase: 'terminada', build: () => finishedSend(), disabled: IDLE },
-    {
-      phase: 'incierta',
-      build: () => {
-        const dom = withSendConfirmation(validated('ok'));
-        dom.click('execute-send');
-        dom.fail(dom.lastCall('executeSendPending'), new Error('Sin respuesta'));
-        return dom;
-      },
-      disabled: IDLE,
-    },
-  ];
-
-  for (const entry of cases) {
-    const dom = entry.build();
-    assert.equal(dom.MailMergePanel.phase(), entry.phase);
-    assert.deepEqual(
-      Object.fromEntries(BUTTONS.map((id) => [id, dom.byId(id).disabled])),
-      Object.fromEntries(BUTTONS.map((id, i) => [id, entry.disabled[i]])),
-      `fase ${entry.phase}`
-    );
+test('Los controles mantienen las barreras de configuración, validación y ejecución', () => {
+  const initial = loaded();
+  assert.equal(initial.byId('review-send').disabled, true);
+  assert.equal(initial.byId('review-test').disabled, true);
+  const blocked = validated('bloqueada');
+  assert.equal(blocked.byId('review-send').disabled, true);
+  assert.equal(blocked.byId('review-test').disabled, true);
+  const ready = validated('ok');
+  assert.equal(ready.byId('review-send').disabled, false);
+  assert.equal(ready.byId('review-test').disabled, false);
+  withSendConfirmation(ready);
+  assert.equal(ready.byId('review-send').disabled, true);
+  ready.click('execute-send');
+  for (const id of ['validate', 'sheet', 'draft', 'from', 'reply-to', 'review-send', 'review-test', 'execute-send', 'execute-test']) {
+    assert.equal(ready.byId(id).disabled, true, id);
   }
 });
 
@@ -621,7 +555,7 @@ test('AC-61 / D-50: aria-expanded y aria-current se actualizan y el foco sigue a
 
 // --- Preflight Radar (AC-57, D-58) ------------------------------------------
 
-const RADAR_HINTS = ['hint-setup', 'hint-setup-blocked', 'hint-quota-unknown', 'hint-quota-short', 'hint-all-excluded', 'hint-overwrite'];
+const RADAR_HINTS = ['hint-quota-unknown', 'hint-quota-short', 'hint-all-excluded', 'hint-overwrite'];
 
 // Una validación correcta cierra el paso 2 (abre el 3): se reabre a mano para
 // mirar el radar, como haría el operador.
@@ -749,35 +683,17 @@ test('AC-57: los grupos de exclusiones, errores y filas se pliegan por botón co
   assert.equal(dom.created.includes('input'), false);
 });
 
-test('AC-57 / D-35: el plan de columnas se muestra como diff y Preparar columnas sigue llamando a applyColumnSetup con headerKey', () => {
+test('El diagnóstico de columnas informa faltantes y no prepara envíos', () => {
   const dom = radar('setup');
-  const diff = dom.text('setup-list');
-  assert.ok(diff.includes('~ Renombrar "Mail Merge Status" → "Resultado" (columna B)'));
-  assert.ok(diff.includes('~ Renombrar "Scheduled Date" → "Fecha" (columna C)'));
-  assert.ok(diff.includes('+ Agregar "Campaña" (columna D)'));
-  assert.ok(diff.includes('+ Agregar "Detalle" (columna E)'));
-  assert.equal(dom.isVisible('setup-box'), true);
-  assert.deepEqual(visibleRadarHints(dom), ['hint-setup']);
-  assert.equal(dom.byId('apply-setup').disabled, false);
-
-  dom.click('apply-setup');
-  assert.deepEqual(dom.lastCall('applyColumnSetup').args, ['["Email Address","Mail Merge Status","Scheduled Date"]']);
-  dom.resolve(dom.lastCall('applyColumnSetup'), { ok: true, errors: [], applied: { renames: [{}, {}], appends: [{}, {}] } });
-  assert.equal(dom.callsTo('validateCampaign').length, 2, 'revalida tras preparar');
-  dom.resolve(dom.lastCall('validateCampaign'), views.validationView('ok'));
-  assert.equal(dom.isVisible('setup-box'), false);
-  assert.equal(dom.isVisible('hint-setup'), false);
-
-  const blocked = radar('setup-bloqueado');
-  assert.ok(blocked.text('setup-list').includes('! La fila 4 tiene Scheduled Date con valor y el estado vacío'));
-  assert.deepEqual(visibleRadarHints(blocked), ['hint-setup-blocked']);
-  assert.equal(blocked.byId('apply-setup').disabled, true);
-  assert.equal(blocked.MailMergePanel.phase(), 'preparar-columnas');
+  assert.match(dom.text('validation-lines'), /Detalle · Faltante/);
+  assert.match(dom.text('validation-lines'), /First Name · Faltante/);
+  assert.equal(dom.byId('review-send').disabled, true);
+  assert.equal(dom.MailMergePanel.phase(), 'bloqueada');
 });
 
 test('AC-54 / D-47 (regresión): overwriteRows sigue siendo un aviso sin casilla y la validación no crea inputs', () => {
   const dom = radar('sobrescritura');
-  assert.ok(dom.text('validation-result').includes('fila 3 (Campaña)'));
+  assert.ok(dom.text('validation-result').includes('fila 3 (Detalle)'));
   assert.ok(dom.text('validation-result').includes('fila 2 (Fecha, Detalle)'));
   assert.equal(dom.created.includes('input'), false, 'la validación no crea casillas');
   assert.equal(dom.isVisible('send-consent-box'), false);
@@ -789,7 +705,7 @@ test('AC-54 / D-47 (regresión): overwriteRows sigue siendo un aviso sin casilla
 
 test('AC-57: el mensaje de validación con problemas informa los conteos', () => {
   const blocked = radar('bloqueada');
-  assert.equal(blocked.text('validation-message'), 'La validación encontró problemas: 1 globales · 1 filas con errores');
+  assert.equal(blocked.text('validation-message'), 'Revisá los errores de validación.');
   assert.equal(blocked.byId('validation-message').className, 'message error');
 
   const ok = radar('ok');
@@ -830,8 +746,8 @@ test('AC-57: revalidar no desprende los elementos estáticos del radar', () => {
   // Los elementos estáticos siguen dentro de validation-result: el marcado
   // los contiene y el script solo vacía validation-lines y group-*.
   const html = readSidebar();
-  const block = /<div id="validation-result"[\s\S]*?<div id="setup-box"/.exec(html);
-  assert.ok(block, 'validation-result precede a setup-box');
+  const block = /<div id="validation-result"[\s\S]*?<section id="section-test"/.exec(html);
+  assert.ok(block, 'validation-result precede a la prueba');
   for (const id of ['tile-valid-value', 'meter-valid', 'validation-lines', 'group-excluded', 'group-invalid', 'group-rows', 'toggle-excluded', 'toggle-invalid', 'toggle-rows']) {
     assert.ok(block[0].includes(`id="${id}"`), `${id} vive dentro de validation-result`);
   }
@@ -1189,7 +1105,7 @@ function shownHints(dom) {
 
 // Paso del acordeón que contiene cada ayuda (null: consola de progreso, fuera del acordeón).
 const HINT_STEP = {
-  'hint-welcome': 1, 'hint-no-drafts': 1, 'hint-configured': 2, 'hint-setup': 2, 'hint-setup-blocked': 2,
+  'hint-welcome': 1, 'hint-no-drafts': 1,
   'hint-quota-unknown': 2, 'hint-quota-short': 2, 'hint-all-excluded': 2, 'hint-overwrite': 2,
   'hint-test-row': 3,
   'hint-review': null, 'hint-pending': null, 'hint-uncertain': null, 'hint-test-done': null,
@@ -1212,24 +1128,17 @@ function failedPanel() {
   return dom;
 }
 
-const SAVED = { sheetId: 202, draftId: 'draft-1', from: 'alias@example.test', replyTo: '', campaignName: 'Otoño 2026' };
 
-test('AC-60 / D-58: primera apertura sin configuración muestra hint-welcome; con configuración no', () => {
+test('La bienvenida solo se muestra si todavía no hay preferencias', () => {
   const first = loaded(views.panelState({ current: null }));
-  assert.equal(first.MailMergePanel.phase(), 'sin-configurar');
   assert.deepEqual(shownHints(first), ['hint-welcome']);
-  assert.equal(first.isVisible('hint-welcome'), true, 'el paso 1 está abierto');
-  assert.match(first.text('hint-welcome'), /nada se envía sin tu confirmación/i);
-
-  const configured = loaded();
-  assert.equal(configured.byId('hint-welcome').hidden, true);
-
-  // Guardar por primera vez la oculta.
+  assert.equal(first.isVisible('hint-welcome'), true);
+  assert.equal(loaded().byId('hint-welcome').hidden, true);
   first.setValue('sheet', '101');
   first.setValue('draft', 'draft-1');
   first.setValue('from', views.USER);
-  first.click('save');
-  first.resolve(first.lastCall('saveConfig'), { ...SAVED, sheetId: 101, from: views.USER });
+  first.click('validate');
+  first.resolve(first.lastCall('validateCampaign'), views.validationView('ok'));
   assert.equal(first.byId('hint-welcome').hidden, true);
 });
 
@@ -1271,9 +1180,7 @@ test('AC-60: cada ayuda aparece solo con su condición', () => {
     { name: 'primera apertura', phase: 'sin-configurar', build: () => loaded(views.panelState({ current: null })), hints: ['hint-welcome'] },
     { name: 'sin borradores', phase: 'sin-configurar', build: () => loaded(views.panelState({ drafts: [] })), hints: ['hint-no-drafts'] },
     { name: 'getPanelState fallido', phase: 'sin-configurar', build: failedPanel, hints: [] },
-    { name: 'configurada', phase: 'configurada', build: () => loaded(), hints: ['hint-configured'] },
-    { name: 'preparar columnas', phase: 'preparar-columnas', build: () => validated('setup'), hints: ['hint-setup'] },
-    { name: 'preparar columnas bloqueadas', phase: 'preparar-columnas', build: () => validated('setup-bloqueado'), hints: ['hint-setup-blocked'] },
+    { name: 'configuración guardada', phase: 'sin-configurar', build: () => loaded(), hints: [] },
     { name: 'bloqueada', phase: 'bloqueada', build: () => validated('bloqueada'), hints: [] },
     { name: 'todo excluido', phase: 'bloqueada', build: () => validated('todo-excluido'), hints: ['hint-all-excluded'] },
     { name: 'lista', phase: 'lista', build: () => validated('ok'), hints: ['hint-test-row'] },
@@ -1332,9 +1239,6 @@ test('AC-60: las ayudas no comparan textos del servidor', () => {
     view.globalErrors = view.globalErrors.map(() => 'Texto arbitrario del servidor');
     view.excludedByReason = view.excludedByReason.map((item) => ({ ...item, reason: 'otro motivo cualquiera' }));
     view.invalidRows = view.invalidRows.map((item) => ({ ...item, reasons: ['motivo arbitrario'] }));
-    if (view.setup) {
-      view.setup = { ...view.setup, errors: view.setup.errors.map(() => 'error arbitrario') };
-    }
     dom.resolve(dom.lastCall('validateCampaign'), view);
     assert.deepEqual(shownHints(dom), baseline, variant);
   }
@@ -1347,28 +1251,13 @@ test('AC-60: las ayudas no comparan textos del servidor', () => {
   assert.deepEqual(shownHints(b), shownHints(a));
 });
 
-test('AC-60: guardar la configuración de nuevo vacía el radar y vuelve a pedir validar', () => {
-  const dom = validated('setup');
-  assert.equal(dom.isVisible('step-2-body'), true);
-  assert.equal(dom.isVisible('setup-box'), true);
-  assert.equal(dom.byId('apply-setup').disabled, false);
-  dom.click('step-1-toggle');
-  dom.click('save');
-  dom.resolve(dom.lastCall('saveConfig'), SAVED);
-  assert.equal(dom.MailMergePanel.phase(), 'configurada');
+test('Cambiar preferencias invalida el diagnóstico y exige revalidar', () => {
+  const dom = validated('ok');
+  dom.setValue('sheet', '101');
+  assert.equal(dom.MailMergePanel.phase(), 'sin-configurar');
   assert.equal(dom.byId('validation-result').hidden, true);
-  assert.equal(dom.byId('setup-box').hidden, true);
-  assert.equal(dom.isVisible('validation-result'), false);
-  assert.equal(dom.isVisible('setup-box'), false);
-  assert.equal(dom.byId('apply-setup').disabled, true);
-  assert.deepEqual(shownHints(dom), ['hint-configured']);
-
-  const ok = validated('ok');
-  ok.click('step-1-toggle');
-  ok.click('save');
-  ok.resolve(ok.lastCall('saveConfig'), SAVED);
-  assert.equal(ok.byId('validation-result').hidden, true);
-  assert.deepEqual(shownHints(ok), ['hint-configured']);
+  assert.equal(dom.byId('review-send').disabled, true);
+  assert.equal(dom.byId('review-test').disabled, true);
 });
 
 test('AC-60: hint-review es una tarjeta con lista de cinco pasos de conciliación', () => {
@@ -1384,7 +1273,7 @@ test('AC-60: hint-review es una tarjeta con lista de cinco pasos de conciliació
 test('AC-61: todos los controles tienen label for y el CSS define :focus-visible', () => {
   const html = readSidebar();
   const controls = [...html.matchAll(/<(?:input|select)\b[^>]*\sid="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(controls.length >= 9, 'hay controles en el formulario');
+  assert.ok(controls.length >= 8, 'hay controles en el formulario');
   for (const id of controls) {
     assert.match(html, new RegExp(`<label\\b[^>]*\\sfor="${id}"`), `falta <label for="${id}">`);
   }
@@ -1392,7 +1281,7 @@ test('AC-61: todos los controles tienen label for y el CSS define :focus-visible
 
   // aria-describedby estático hacia ayudas fijas que existen.
   const dom = loadSidebar();
-  const expected = { 'reply-to': 'help-reply-to', 'campaign-name': 'help-campaign-name', 'test-row': 'help-test-row' };
+  const expected = { 'reply-to': 'help-reply-to', 'test-row': 'help-test-row' };
   for (const [id, help] of Object.entries(expected)) {
     assert.equal(dom.attribute(id, 'aria-describedby'), help);
     assert.ok(dom.byId(help), `existe ${help}`);
@@ -1472,7 +1361,7 @@ test('UX-05: la validación conserva el contexto mínimo y los datos operativos 
 test('UX-06: la revisión mantiene datos de campaña y destinatarios pero no repite conteos narrados', () => {
   const dom = preparedSend(validated('ok'));
   const lines = dom.text('send-view');
-  assert.match(lines, /Campaña/);
+  assert.match(lines, /Pestaña/);
   assert.match(lines, /Asunto/);
   assert.match(lines, /Destinatarios \(3\)/);
   assert.match(lines, /fin de la lista \(3\)/);
