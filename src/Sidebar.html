@@ -160,9 +160,6 @@
       .group__toggle::after { content: ""; flex: none; width: 14px; height: 14px; margin-left: auto; background-color: var(--muted); -webkit-mask-image: var(--ic-chevron); mask-image: var(--ic-chevron); -webkit-mask-size: contain; mask-size: contain; transform: rotate(-90deg); }
       .group__toggle[aria-expanded="true"]::after { transform: none; }
       .group { padding-left: var(--space-1); }
-      .view ul.diff { margin: var(--space-1) 0; padding-left: 0; list-style: none; font-family: var(--mono); }
-      .view ul.diff li { padding-left: var(--space-2); }
-      .diff-note { margin-top: var(--space-2); }
       .progress-line { display: flex; align-items: center; gap: var(--space-2); margin-top: 10px; }
       .progress-line progress { flex: 1; min-width: 0; margin-top: 0; }
       .fraction { flex: none; font: 600 12px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
@@ -249,7 +246,7 @@
         <button type="button" id="close" class="btn btn--ghost btn--sm">Cerrar</button>
       </div>
       <ol id="rail" class="rail" aria-label="Etapas de la campaña">
-        <li id="rail-1" class="rail__dot"><span aria-hidden="true">1</span><span class="sr-only">Campaña</span></li>
+        <li id="rail-1" class="rail__dot"><span aria-hidden="true">1</span><span class="sr-only">Configuración</span></li>
         <li id="rail-2" class="rail__dot"><span aria-hidden="true">2</span><span class="sr-only">Validación</span></li>
         <li id="rail-3" class="rail__dot"><span aria-hidden="true">3</span><span class="sr-only">Prueba</span></li>
         <li id="rail-4" class="rail__dot"><span aria-hidden="true">4</span><span class="sr-only">Envío</span></li>
@@ -266,7 +263,7 @@
         <h2 class="step__head">
           <button type="button" id="step-1-toggle" class="step__toggle" aria-expanded="true" aria-controls="step-1-body">
             <span class="step__num">1</span>
-            <span class="step__title">Campaña</span>
+            <span class="step__title">Configuración</span>
             <span id="step-1-summary" class="step__summary"></span>
             <span id="step-1-chip" class="chip"></span>
           </button>
@@ -275,7 +272,7 @@
           <div id="hint-welcome" class="card card--info" hidden>
             <svg class="card__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
             <p id="hint-welcome-title" class="card__title">Bienvenida: primera apertura</p>
-            <p id="hint-welcome-text">Cuatro pasos: 1 Guardá la campaña, 2 validá la hoja, 3 probá una fila (opcional) y 4 enviá. Nada se envía sin tu confirmación explícita.</p>
+            <p id="hint-welcome-text">Configurá y validá. Probá una fila si querés y confirmá el envío.</p>
           </div>
 
           <label for="sheet">Pestaña de la campaña</label>
@@ -292,13 +289,11 @@
           <input id="reply-to" type="text" autocomplete="off" spellcheck="false" aria-describedby="help-reply-to">
           <p id="help-reply-to" class="help">Una sola dirección. Dejalo vacío para responder al remitente.</p>
 
-          <label for="campaign-name">Nombre de campaña (opcional)</label>
-          <input id="campaign-name" type="text" autocomplete="off" maxlength="80" aria-describedby="help-campaign-name">
-          <p id="help-campaign-name" class="help">Si lo dejás vacío se genera un ID por envío.</p>
+          <p class="help">Fila 1: Email Address, Resultado, Fecha, Detalle y los campos del borrador. File Attachments es opcional.</p>
 
           <p id="hint-no-drafts" class="hint" hidden>Creá un borrador en Gmail con los marcadores {{Encabezado}} que quieras usar y volvé a abrir el panel.</p>
           <div class="buttons">
-            <button type="button" id="save" class="btn btn--primary" disabled>Guardar</button>
+            <button type="button" id="validate" class="btn btn--primary" disabled>Validar</button>
           </div>
           <p id="config-message" class="message" role="status" aria-live="polite"></p>
         </div>
@@ -314,10 +309,6 @@
           </button>
         </h2>
         <div id="step-2-body" class="step__body">
-          <p id="hint-configured" class="hint" hidden><span>Validá la campaña (solo lectura).</span></p>
-          <div class="buttons">
-            <button type="button" id="validate" class="btn">Validar</button>
-          </div>
           <p id="validation-message" class="message" role="status" aria-live="polite"></p>
           <div id="validation-result" class="view" hidden>
             <div class="tiles tiles--radar">
@@ -342,15 +333,6 @@
             <div id="group-invalid" class="group"></div>
             <button type="button" id="toggle-rows" class="group__toggle" aria-expanded="true" aria-controls="group-rows" hidden><span>Filas a enviar</span><span id="toggle-rows-count" class="chip chip--ok"></span></button>
             <div id="group-rows" class="group"></div>
-          </div>
-          <div id="setup-box" class="confirmation view" hidden>
-            <p class="warning">La pestaña necesita preparar sus columnas antes de enviar.</p>
-            <div id="setup-list"></div>
-            <p id="hint-setup" class="hint" hidden><span>Preparar columnas solo modifica la fila 1 (los encabezados): no mueve ni borra datos. Después se vuelve a validar sola.</span></p>
-            <p id="hint-setup-blocked" class="hint" hidden><span>Resolvé a mano los bloqueos de la lista y volvé a validar; Preparar columnas queda deshabilitado hasta entonces.</span></p>
-            <div class="buttons">
-              <button type="button" id="apply-setup" class="btn" disabled>Preparar columnas</button>
-            </div>
           </div>
         </div>
       </section>
@@ -497,16 +479,11 @@
           draft: byId('draft'),
           from: byId('from'),
           replyTo: byId('reply-to'),
-          campaignName: byId('campaign-name'),
-          save: byId('save'),
           configMessage: byId('config-message'),
           validate: byId('validate'),
           validationMessage: byId('validation-message'),
           validationResult: byId('validation-result'),
           validationLines: byId('validation-lines'),
-          setupBox: byId('setup-box'),
-          setupList: byId('setup-list'),
-          applySetup: byId('apply-setup'),
           testRow: byId('test-row'),
           reviewTest: byId('review-test'),
           reviewSend: byId('review-send'),
@@ -571,11 +548,10 @@
         // (ampliación)") solo alimentan la presentación: fase, acordeón, riel.
         var state = {
           busy: { config: true, validation: false, test: false, send: false },
-          setupHeaderKey: null,
           confirmations: { test: null, send: null },
           run: null,
           panel: null, // último PanelState recibido; null si getPanelState falló
-          configSaved: false, // panel.current no nulo o saveConfig exitoso
+          validatedKey: null,
           lastValidation: null, // última ValidationView; se borra al guardar
           lastResult: null, // último SendResultView ok; se borra al guardar y en startRun()
           transportFailed: false, // falla de transporte de execute… (D-45); se limpia en startRun()
@@ -679,18 +655,6 @@
           return typeof value === 'number' && isFinite(value) ? value : 0;
         }
 
-        // Índice de columna 0-based → letra de la hoja (A, B, …, AA).
-        function columnLetter(index) {
-          var n = Number(index) + 1;
-          var letters = '';
-          while (n > 0) {
-            var rest = (n - 1) % 26;
-            letters = String.fromCharCode(65 + rest) + letters;
-            n = Math.floor((n - 1) / 26);
-          }
-          return letters;
-        }
-
         function rowLine(row) {
           var names = list(row.attachmentNames).map(asText);
           return 'Fila ' + asText(row.rowNumber) + ' → ' + asText(row.email) + (names.length > 0 ? ': ' + names.join(', ') : '');
@@ -729,7 +693,7 @@
 
         function canExecute(kind) {
           var confirmation = state.confirmations[kind];
-          if (!liveConfirmation(kind) || state.busy[kind] || running()) {
+          if (!liveConfirmation(kind) || !validationCurrent() || state.busy.config || state.busy.validation || state.busy.test || state.busy.send || running()) {
             return false;
           }
           return (kind !== 'send' || byId('send-filter-ack').checked === true) &&
@@ -755,21 +719,16 @@
 
         function refreshControls() {
           var isRunning = running();
-          var configBusy = state.busy.config;
+          var configBusy = state.busy.config || state.busy.validation || state.busy.test || state.busy.send || isRunning;
           el.sheet.disabled = configBusy;
           el.draft.disabled = configBusy;
           el.from.disabled = configBusy;
           el.replyTo.disabled = configBusy;
-          el.campaignName.disabled = configBusy;
-          el.save.disabled = configBusy || isRunning;
-
-          el.validate.disabled = state.busy.validation || isRunning;
-          el.applySetup.disabled = state.busy.validation || isRunning || state.setupHeaderKey === null;
+          el.validate.disabled = configBusy || !selectsFilled();
 
           el.testRow.disabled = state.busy.test || isRunning;
-          el.reviewTest.disabled = state.busy.test || isRunning || liveConfirmation('test');
-          el.reviewSend.disabled = state.busy.send || isRunning || liveConfirmation('send') ||
-            Boolean(state.lastValidation && count((state.lastValidation.counts || {}).invalid) > 0);
+          el.reviewTest.disabled = configBusy || liveConfirmation('test') || !reviewAllowed('test');
+          el.reviewSend.disabled = configBusy || liveConfirmation('send') || !reviewAllowed('send');
 
           ['test', 'send'].forEach(function (kind) {
             var ui = confirmUi[kind];
@@ -790,12 +749,10 @@
         // de acción, que sale únicamente de las reglas de arriba.
 
         var STEPS = [1, 2, 3, 4];
-        var STEP_TITLES = { 1: 'Campaña', 2: 'Validación', 3: 'Prueba', 4: 'Envío' };
+        var STEP_TITLES = { 1: 'Configuración', 2: 'Validación', 3: 'Prueba', 4: 'Envío' };
         // Paso abierto por defecto (5 = consola) y botón primario de cada fase.
         var PHASE_STEP = {
           'sin-configurar': 1,
-          configurada: 2,
-          'preparar-columnas': 2,
           bloqueada: 2,
           lista: 3,
           'revisando-prueba': 3,
@@ -805,9 +762,7 @@
           incierta: 5
         };
         var PHASE_PRIMARY = {
-          'sin-configurar': 'save',
-          configurada: 'validate',
-          'preparar-columnas': 'apply-setup',
+          'sin-configurar': 'validate',
           bloqueada: 'validate',
           lista: 'review-test',
           'revisando-prueba': 'execute-test',
@@ -816,8 +771,6 @@
         // Etapa actual del riel (5 = todas hechas).
         var RAIL_CURRENT = {
           'sin-configurar': 1,
-          configurada: 2,
-          'preparar-columnas': 2,
           bloqueada: 2,
           lista: 3,
           'revisando-prueba': 3,
@@ -826,11 +779,11 @@
           terminada: 5,
           incierta: 4
         };
-        var ACTION_BUTTONS = ['save', 'validate', 'apply-setup', 'review-test', 'review-send', 'skip-test'];
+        var ACTION_BUTTONS = ['validate', 'review-test', 'review-send', 'skip-test'];
         var SEND_BUTTONS = ['execute-test', 'execute-send'];
         var CANCEL_BUTTONS = ['cancel-test', 'cancel-send'];
         // Lista cerrada de ayudas `hint-*` (D-58); los pasos 4 a 7 del plan la amplían.
-        var HINT_IDS = ['hint-setup', 'hint-setup-blocked', 'hint-quota-unknown', 'hint-quota-short', 'hint-all-excluded', 'hint-overwrite', 'hint-review', 'hint-pending', 'hint-uncertain', 'hint-welcome', 'hint-no-drafts', 'hint-configured', 'hint-test-row', 'hint-test-done'];
+        var HINT_IDS = ['hint-quota-unknown', 'hint-quota-short', 'hint-all-excluded', 'hint-overwrite', 'hint-review', 'hint-pending', 'hint-uncertain', 'hint-welcome', 'hint-no-drafts', 'hint-test-row', 'hint-test-done'];
 
         var previousPhase = null;
 
@@ -838,7 +791,23 @@
           return Boolean(el.sheet.value) && Boolean(el.draft.value) && Boolean(el.from.value);
         }
 
-        // Función pura del estado del cliente; condiciones en el orden del plan.
+        function formInput() {
+          return { sheetId: el.sheet.value, draftId: el.draft.value, from: el.from.value,
+            replyTo: asText(el.replyTo.value).trim() };
+        }
+
+        function validationCurrent() {
+          return state.lastValidation !== null && state.validatedKey === JSON.stringify(formInput());
+        }
+
+        function reviewAllowed(kind) {
+          var view = state.lastValidation;
+          return validationCurrent() && view.configValid === true && list(view.globalErrors).length === 0 &&
+            count((view.counts || {}).valid) > 0 &&
+            (kind === 'test' || count((view.counts || {}).invalid) === 0);
+        }
+
+        // Fase de presentación.
         function derivePhase(current) {
           if (running()) {
             return 'enviando';
@@ -855,16 +824,10 @@
           if (current.lastResult) {
             return 'terminada';
           }
-          if (!current.configSaved || !selectsFilled() || current.panel === null || list(current.panel.drafts).length === 0) {
+          if (!validationCurrent()) {
             return 'sin-configurar';
           }
           var validation = current.lastValidation;
-          if (!validation) {
-            return 'configurada';
-          }
-          if (validation.setup && validation.setup.needed) {
-            return 'preparar-columnas';
-          }
           if (list(validation.globalErrors).length > 0 || count((validation.counts || {}).valid) === 0 ||
               count((validation.counts || {}).invalid) > 0) {
             return 'bloqueada';
@@ -952,11 +915,11 @@
         // Chip, tono y resumen de cada paso.
         function stepStatus(n, phase) {
           if (n === 1) {
-            var ready = state.configSaved && phase !== 'sin-configurar';
+            var ready = validationCurrent() && state.lastValidation.configValid === true;
             return {
-              chip: ready ? 'Lista' : 'Sin guardar',
+              chip: ready ? 'Lista' : 'Pendiente',
               tone: ready ? 'ok' : 'muted',
-              summary: ready ? asText(el.campaignName.value).trim() : ''
+              summary: ready ? asText(state.lastValidation.sheetName) : ''
             };
           }
           if (n === 2) {
@@ -966,9 +929,6 @@
             }
             var counts = validation.counts || {};
             var summary = count(counts.valid) + ' elegibles · ' + count(counts.invalid) + ' errores';
-            if (validation.setup && validation.setup.needed) {
-              return { chip: 'Preparar', tone: list(validation.setup.errors).length > 0 ? 'danger' : 'warn', summary: summary };
-            }
             if (list(validation.globalErrors).length > 0 || count(counts.valid) === 0 || count(counts.invalid) > 0) {
               return { chip: 'Bloqueada', tone: 'danger', summary: summary };
             }
@@ -1069,23 +1029,12 @@
               visible.push('hint-no-drafts');
             }
           }
-          if (phase === 'configurada') {
-            visible.push('hint-configured');
-          }
           if (phase === 'lista' && data.validation && list(data.validation.rows).length > 0) {
             visible.push('hint-test-row');
           }
           var validation = data.validation;
           if (validation) {
-            var setup = validation.setup;
             var counts = validation.counts || {};
-            var setupErrors = setup ? list(setup.errors).length : 0;
-            if (phase === 'preparar-columnas' && setupErrors === 0) {
-              visible.push('hint-setup');
-            }
-            if (setupErrors > 0) {
-              visible.push('hint-setup-blocked');
-            }
             if (validation.quotaRemaining === null) {
               visible.push('hint-quota-unknown');
             }
@@ -1189,9 +1138,7 @@
             return { value: asText(sender), text: asText(sender) };
           }), current.from);
           el.replyTo.value = asText(current.replyTo);
-          el.campaignName.value = asText(current.campaignName);
           state.panel = panel || null;
-          state.configSaved = Boolean(panel && panel.current);
           state.busy.config = false;
           if (drafts.length === 0) {
             showMessage(el.configMessage, 'No hay borradores en tu cuenta de Gmail. Creá uno y volvé a abrir el panel.', 'error');
@@ -1214,83 +1161,6 @@
               refreshControls();
             })
             .getPanelState();
-        }
-
-        function saveConfigForm() {
-          if (state.busy.config || running()) {
-            return;
-          }
-          if (!el.sheet.value || !el.draft.value || !el.from.value) {
-            showMessage(el.configMessage, 'Elegí la pestaña, el borrador y el remitente.', 'error');
-            return;
-          }
-          state.busy.config = true;
-          refreshControls();
-          showMessage(el.configMessage, 'Guardando…', '');
-          google.script.run
-            .withSuccessHandler(function (config) {
-              state.busy.config = false;
-              if (config && config.campaignName !== undefined) {
-                el.campaignName.value = asText(config.campaignName);
-              }
-              state.configSaved = true;
-              state.lastValidation = null;
-              state.lastResult = null;
-              state.setupHeaderKey = null;
-              el.validationResult.hidden = true;
-              el.setupBox.hidden = true;
-              showMessage(el.configMessage, 'Configuración guardada. Usá "Validar" antes de enviar.', 'ok');
-              refreshControls();
-            })
-            .withFailureHandler(function (error) {
-              state.busy.config = false;
-              showMessage(el.configMessage, failureMessage(error), 'error');
-              refreshControls();
-            })
-            .saveConfig({
-              sheetId: el.sheet.value,
-              draftId: el.draft.value,
-              from: el.from.value,
-              replyTo: asText(el.replyTo.value).trim(),
-              campaignName: asText(el.campaignName.value).trim()
-            });
-        }
-
-        // --- Validación -------------------------------------------------------
-
-        // Lista "diff" del plan de columnas: prefijo en texto (`~` renombra,
-        // `+` agrega, `!` bloquea), sin depender del color ni de un icono.
-        function appendDiff(container, items) {
-          var diff = appendList(container, items);
-          diff.className = 'diff';
-          return diff;
-        }
-
-        function renderSetup(setup) {
-          clear(el.setupList);
-          var blocked = list(setup.errors).length > 0;
-          var changes = [];
-          list(setup.renames).forEach(function (rename) {
-            changes.push('~ Renombrar "' + asText(rename.from) + '" → "' + asText(rename.to) + '" (columna ' + columnLetter(rename.column) + ')');
-          });
-          list(setup.appends).forEach(function (append) {
-            changes.push('+ Agregar "' + asText(append.name) + '" (columna ' + columnLetter(append.column) + ')');
-          });
-          if (changes.length > 0) {
-            appendLine(el.setupList, 'Cambios en la fila de encabezados (los datos no se mueven):');
-            appendDiff(el.setupList, changes);
-          }
-          if (blocked) {
-            appendLine(el.setupList, 'No se puede preparar hasta resolver a mano:', 'error');
-            appendDiff(el.setupList, list(setup.errors).map(function (error) {
-              return '! ' + asText(error);
-            }));
-          }
-          if (list(setup.blockedRows).length > 0) {
-            appendLine(el.setupList, 'Filas a resolver: ' + list(setup.blockedRows).map(asText).join(', '));
-          }
-          state.setupHeaderKey = blocked ? null : asText(setup.headerKey);
-          el.setupBox.hidden = false;
         }
 
         // Ancho discreto de un segmento de la barra: `w-0` … `w-10` en décimos.
@@ -1342,8 +1212,6 @@
           ['excluded', 'invalid', 'rows'].forEach(function (name) {
             clear(byId('group-' + name));
           });
-          state.setupHeaderKey = null;
-          el.setupBox.hidden = true;
           view = view || {};
           state.lastValidation = view;
 
@@ -1355,6 +1223,23 @@
           setText(byId('tile-quota-value'), quotaKnown ? view.quotaRemaining : 'no disponible');
           setText(byId('hint-quota-short-n'), quotaKnown ? view.quotaRemaining : '');
           renderMeter(counts);
+
+          if (view.structure) {
+            var structure = view.structure;
+            function showFields(label, fields) {
+              if (fields === null) { return; }
+              fields = list(fields);
+              var present = fields.filter(function (field) { return field.status === 'present'; }).length;
+              appendLine(lines, label + ' · ' + present + '/' + fields.length, 'list-title');
+              appendList(lines, fields.map(function (field) {
+                return asText(field.name) + (field.status === 'present' ? ' · Presente' :
+                  field.status === 'reserved' ? ' · Reservada' : ' · Faltante');
+              }));
+            }
+            showFields('Columnas requeridas', structure.required);
+            showFields('Campos del borrador', structure.fields);
+            appendLine(lines, 'File Attachments · ' + (structure.attachments ? 'Presente' : 'Opcional'));
+          }
 
           var globalErrors = list(view.globalErrors);
           if (globalErrors.length > 0) {
@@ -1373,7 +1258,7 @@
           if (overwrite.length > 0) {
             appendLine(
               lines,
-              'Aviso: al enviar se reemplazarán valores existentes de Fecha, Campaña o Detalle en estas filas; la confirmación pedirá tu consentimiento:',
+              'El envío reemplazará Fecha o Detalle en estas filas:',
               'warning'
             );
             appendList(lines, overwrite.map(overwriteLine));
@@ -1405,65 +1290,48 @@
             appendLine(invalidGroup, 'y ' + count(view.moreInvalid) + ' filas más con errores');
           }
           el.validationResult.hidden = false;
-          if (view.setup && view.setup.needed) {
-            renderSetup(view.setup);
-          }
           var invalidCount = count(counts.invalid);
-          var invalidPending = invalidCount > 0 && globalErrors.length === 0 && !(view.setup && view.setup.needed);
+          var invalidPending = invalidCount > 0 && globalErrors.length === 0;
           var issueText = invalidPending
             ? 'Hay ' + invalidCount + (invalidCount === 1 ? ' fila con errores. Corregila o marcá' : ' filas con errores. Corregilas o marcá') +
               ' Resultado = SKIP y volvé a validar antes de enviar.'
-            : 'La validación encontró problemas: ' + globalErrors.length + ' globales · ' + invalidCount + ' filas con errores';
+            : 'Revisá los errores indicados.';
           showMessage(el.validationMessage, invalidPending || !view.ok ? issueText : '', invalidPending || !view.ok ? 'error' : '');
         }
 
+        function invalidateValidation() {
+          state.lastValidation = null;
+          state.validatedKey = null;
+          state.lastResult = null;
+          el.validationResult.hidden = true;
+          ['test', 'send'].forEach(dropConfirmation);
+        }
+
         function runValidation() {
-          if (state.busy.validation || running()) {
+          if (state.busy.config || state.busy.validation || state.busy.test || state.busy.send || running() || !selectsFilled()) {
             return;
           }
+          var input = formInput();
+          invalidateValidation();
           state.busy.validation = true;
           refreshControls();
-          showMessage(el.validationMessage, 'Validando…', '');
+          showMessage(el.configMessage, 'Validando…', '');
           google.script.run
             .withSuccessHandler(function (view) {
               state.busy.validation = false;
-              renderValidation(view);
-              refreshControls();
-            })
-            .withFailureHandler(function (error) {
-              state.busy.validation = false;
-              showMessage(el.validationMessage, failureMessage(error), 'error');
-              refreshControls();
-            })
-            .validateCampaign();
-        }
-
-        function applySetup() {
-          if (state.busy.validation || running() || state.setupHeaderKey === null) {
-            return;
-          }
-          var headerKey = state.setupHeaderKey;
-          state.busy.validation = true;
-          refreshControls();
-          showMessage(el.validationMessage, 'Preparando columnas…', '');
-          google.script.run
-            .withSuccessHandler(function (result) {
-              state.busy.validation = false;
-              if (result && result.ok) {
-                showMessage(el.validationMessage, 'Columnas preparadas.', 'ok');
-                refreshControls();
-                runValidation();
-                return;
+              if (JSON.stringify(input) === JSON.stringify(formInput())) {
+                state.validatedKey = JSON.stringify(input);
+                renderValidation(view);
+                showMessage(el.configMessage, '', '');
               }
-              showMessage(el.validationMessage, errorsText(result && result.errors) || 'No se pudieron preparar las columnas.', 'error');
               refreshControls();
             })
             .withFailureHandler(function (error) {
               state.busy.validation = false;
-              showMessage(el.validationMessage, failureMessage(error), 'error');
+              showMessage(el.configMessage, failureMessage(error), 'error');
               refreshControls();
             })
-            .applyColumnSetup(headerKey);
+            .validateCampaign(input);
         }
 
         // --- Confirmaciones (prueba y envío) ----------------------------------
@@ -1490,7 +1358,6 @@
           }
           var pairs = document.createElement('dl');
           pairs.className = 'pairs';
-          appendPair(pairs, 'Campaña', view.campaign);
           appendPair(pairs, 'Pestaña', view.sheetName);
           appendPair(pairs, 'Asunto', view.subject);
           appendPair(pairs, 'Remitente', view.from);
@@ -1576,7 +1443,7 @@
         }
 
         function review(kind) {
-          if (state.busy[kind] || running() || liveConfirmation(kind)) {
+          if (state.busy.config || state.busy.validation || state.busy.test || state.busy.send || running() || liveConfirmation(kind) || !reviewAllowed(kind)) {
             return;
           }
           var ui = confirmUi[kind];
@@ -1866,9 +1733,7 @@
         // --- Eventos ----------------------------------------------------------
 
         byId('send-filter-ack').addEventListener('change', refreshControls);
-        el.save.addEventListener('click', saveConfigForm);
         el.validate.addEventListener('click', runValidation);
-        el.applySetup.addEventListener('click', applySetup);
         el.reviewTest.addEventListener('click', function () {
           review('test');
         });
@@ -1887,9 +1752,13 @@
         el.close.addEventListener('click', function () {
           google.script.host.close();
         });
-        // Un select vaciado se refleja en la fase sin esperar otra acción.
-        [el.sheet, el.draft, el.from].forEach(function (select) {
-          select.addEventListener('change', refreshControls);
+        [el.sheet, el.draft, el.from, el.replyTo].forEach(function (field) {
+          field.addEventListener('change', function () {
+            if (state.validatedKey !== JSON.stringify(formInput())) {
+              invalidateValidation();
+            }
+            refreshControls();
+          });
         });
         STEPS.forEach(function (i) {
           byId('step-' + i + '-toggle').addEventListener('click', function () {
@@ -1920,9 +1789,7 @@
 
         return {
           loadPanel: loadPanel,
-          saveConfig: saveConfigForm,
           validate: runValidation,
-          applySetup: applySetup,
           reviewTest: function () {
             review('test');
           },
