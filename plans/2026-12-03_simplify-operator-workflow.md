@@ -14,3 +14,8 @@ Conservar exclusiones, bloqueo de envíos parciales por filas inválidas, lock, 
 
 ## Verificación
 Suite Node 22, sintaxis, diff y CI. Probar diagnóstico con columnas y marcadores presentes/faltantes, bloqueo de encabezados antiguos incluso con Resultado nuevo, preservar Campaña existente, invalidación por cambios y fallas, y flujo de prueba/envío simulado. Actualizar decisiones y documentación operativa sin reescribir historia. Reportar reducción de código y separar verificación offline de la aceptación en Google pendiente.
+
+## Ajuste de cierre tras revisión en Sheets
+- Alinear el botón Validar y su estado con el formulario. Indicador indeterminado durante la petición, sin porcentajes simulados ni polling.
+- Vincular cada revisión al formulario que el usuario validó: el servidor rechaza si las preferencias guardadas cambiaron; el panel descarta respuestas tardías tras cambios de configuración. Se mantienen las verificaciones al ejecutar.
+- CI: 351 pruebas aprobadas en `2c19fe5`; aceptación visual de esta revisión pendiente.

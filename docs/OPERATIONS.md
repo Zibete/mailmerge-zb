@@ -4,7 +4,7 @@
 
 ## Qué hace
 
-Envía un correo individual por fila de una pestaña de Google Sheets, a partir de un borrador de Gmail con marcadores `{{Encabezado}}`, con los adjuntos comunes del borrador y los archivos de Drive propios de cada fila. Todo se maneja desde un **panel lateral** (sidebar): configuración, validación, preparación de columnas, prueba, confirmación, progreso y resultados. Antes de enviar valida todo, muestra qué archivo va a qué dirección y pide una confirmación explícita. El resultado de cada fila queda en la misma pestaña, en las columnas `Resultado` y `Detalle`. Nunca envía un correo incompleto y nunca reintenta en forma automática un envío dudoso.
+Envía un correo individual por fila de una pestaña de Google Sheets, a partir de un borrador de Gmail con marcadores `{{Encabezado}}`, con los adjuntos comunes del borrador y los archivos de Drive propios de cada fila. Todo se maneja desde un **panel lateral** (sidebar): configuración, validación, prueba, confirmación, progreso y resultados. Antes de enviar valida todo, muestra qué archivo va a qué dirección y pide una confirmación explícita. El resultado de cada fila queda en la misma pestaña, en las columnas `Resultado` y `Detalle`. Nunca envía un correo incompleto y nunca reintenta en forma automática un envío dudoso.
 
 ## Estructura de la pestaña
 
@@ -32,7 +32,7 @@ El menú `Mail Merge` tiene un solo ítem, **`Abrir Mail Merge`** (D-25), que ab
 
 **Cabecera y riel.** Arriba están el nombre `Mail Merge ZB`, el subtítulo `Envío desde Google Sheets` y el botón `Cerrar`, que cierra el panel. Debajo, un riel de cuatro puntos numerados (`Etapas de la campaña`: Configuración, Validación, Prueba, Envío) resalta el paso actualmente abierto; los puntos completados dependen del avance real. Entrar directamente a `Envío` resalta el 4 sin marcar `Prueba` como completada. El riel solo informa; no bloquea nada.
 
-**Cuatro pasos en acordeón.** `Configuración`, `Validación`, `Prueba` y `Envío` son secciones plegables numeradas. Cada cabecera muestra el número, el título, un resumen corto (por ejemplo el nombre de la pestaña, `N elegibles · M errores` o `N correos`) y un chip de estado: `Pendiente` / `Lista` en el paso 1; `Pendiente`, `Bloqueada` o `Lista` en el paso 2; `Pendiente`, `Revisión`, `Vencida`, `Enviando` o `Hecha` en los pasos 3 y 4. Por defecto hay un solo paso abierto: el panel abre el que corresponde a la fase y mueve el foco. Al hacer clic en un encabezado cerrado se abre solo esa vista; al hacer clic otra vez se contrae, pudiendo quedar todos cerrados. Si se oculta una confirmación pendiente, aparece una banda fija de retorno «Ver confirmación»; si navegás durante un envío o prueba, la consola permanece activa y «Ver progreso» permite volver a ella. Plegar vistas nunca marca consentimientos ni ejecuta envíos. El botón principal de cada fase se resalta, pero todos los botones existen siempre y el servidor valida todo de nuevo.
+**Cuatro pasos en acordeón.** `Configuración`, `Validación`, `Prueba` y `Envío` son secciones plegables numeradas. Cada cabecera muestra el número, el título, un resumen corto (por ejemplo el nombre de la pestaña, `N elegibles · M errores` o `N correos`) y un chip de estado: `Pendiente` / `Lista` en el paso 1; `Pendiente`, `Validando`, `Bloqueada` o `Lista` en el paso 2; `Pendiente`, `Revisión`, `Vencida`, `Enviando` o `Hecha` en los pasos 3 y 4. Por defecto hay un solo paso abierto: el panel abre el que corresponde a la fase y mueve el foco. Al hacer clic en un encabezado cerrado se abre solo esa vista; al hacer clic otra vez se contrae, pudiendo quedar todos cerrados. Si se oculta una confirmación pendiente, aparece una banda fija de retorno «Ver confirmación»; si navegás durante un envío o prueba, la consola permanece activa y «Ver progreso» permite volver a ella. Plegar vistas nunca marca consentimientos ni ejecuta envíos. El botón principal de cada fase se resalta, pero todos los botones existen siempre y el servidor valida todo de nuevo.
 
 **Primera apertura.** Sin configuración guardada, el paso 1 queda abierto con una ayuda de bienvenida (cuatro pasos y que nada se envía sin tu confirmación explícita). Si tu cuenta no tiene borradores de Gmail, el panel te pide crear uno con los marcadores `{{Encabezado}}` y volver a abrirlo.
 
@@ -43,11 +43,11 @@ El menú `Mail Merge` tiene un solo ítem, **`Abrir Mail Merge`** (D-25), que ab
 - **Remitente**: tu cuenta o uno de sus alias de Gmail.
 - **Reply-To (opcional)**: una sola dirección válida.
 
-El botón `Validar` comprueba la configuración y guarda las preferencias válidas por usuario (D-08). Cambiar cualquier selección invalida el diagnóstico y las confirmaciones del panel; volvé a validar. Validar nunca envía ni modifica celdas.
+El botón `Validar` comprueba la configuración y guarda las preferencias válidas por usuario (D-08). Cambiar cualquier selección invalida el diagnóstico y las confirmaciones del panel; volvé a validar. Validar nunca envía ni modifica celdas. Durante la consulta se muestra una barra de actividad indeterminada (sin porcentaje ni consultas adicionales); desaparece al recibir el resultado o un error.
 
 ### 2. Validación (el radar)
 
-El botón `Validar` revisa la campaña **sin enviar ni escribir nada**: ni en la hoja ni en la caché (AC-33). El resultado se muestra como un radar:
+El botón `Validar` revisa la campaña **sin enviar ni escribir la hoja o la caché** (AC-33); solo guarda las preferencias válidas. El resultado se muestra como un radar:
 
 - cuatro indicadores: `Elegibles`, `Con errores`, `Excluidas` y `Cuota` (la cuota diaria de Gmail, o `no disponible` si no se pudo leer), y una barra segmentada que reparte las filas entre elegibles, con errores y excluidas (solo informativa, no reemplaza a los números);
 - una línea de contexto con la pestaña y el remitente, además de los adjuntos comunes del borrador; los conteos se consultan en las tarjetas y no se repiten en texto;
@@ -55,7 +55,7 @@ El botón `Validar` revisa la campaña **sin enviar ni escribir nada**: ni en la
 - avisos con ayuda cuando corresponde: cuota desconocida (el envío puede cortarse si se agota), cuota menor que las filas elegibles (queda pendiente el resto), todas las filas excluidas (revisá `Resultado`, filas ocultas y filtros) y, si alguna fila a enviar ya tiene valores en `Fecha` o `Detalle` que se reemplazarían, un aviso sin casilla (D-47; la confirmación pedirá tu consentimiento);
 - diagnóstico de columnas fijas y marcadores presentes o faltantes; las columnas reservadas no se pueden usar como marcadores.
 
-Si hay filas pendientes inválidas, el paso 2 queda abierto y marcado como `Bloqueada`. Se muestra su cantidad, los motivos por fila y una indicación para corregirlas o marcar `Resultado = SKIP`; **el envío real no puede prepararse mientras haya alguna**. `Validar` no cambia `Resultado` ni `Detalle`. Los errores globales conservan el mensaje con conteos (`La validación encontró problemas: N globales · M filas con errores`). Usala antes de cada envío y cada vez que cambies la hoja o el borrador.
+Si hay filas pendientes inválidas, el paso 2 queda abierto y marcado como `Bloqueada`. Se muestra su cantidad, los motivos por fila y una indicación para corregirlas o marcar `Resultado = SKIP`; **el envío real no puede prepararse mientras haya alguna**. `Validar` no cambia `Resultado` ni `Detalle`. Los errores globales se muestran con sus motivos y el mensaje `Revisá los errores indicados.` Usala antes de cada envío y cada vez que cambies la hoja o el borrador.
 
 ### 3. Prueba
 
@@ -63,7 +63,7 @@ Indicás la `Fila a probar` (entero, 2 o mayor); después de una validación cor
 
 ### 4. Envío
 
-`Revisar envío` prepara la confirmación de todas las filas pendientes válidas **solo cuando no hay pendientes inválidas**. Si hay alguna, se rechaza la preparación sin token ni escrituras; corregí su problema o marcá `SKIP` y revalidá. `Enviar N correos` envía y `Cancelar` descarta la confirmación. Ver "Envío real". La casilla obligatoria de revisión de destinatarios recuerda que **las vistas de filtro de Sheets no excluyen filas** (solo los filtros normales y las filas ocultas a mano); no se duplica este aviso en otro párrafo.
+La revisión comprueba que las preferencias guardadas coincidan con la configuración visible en el panel. Si otro panel del mismo usuario las cambió, exige volver a validar. `Revisar envío` prepara la confirmación de todas las filas pendientes válidas **solo cuando no hay pendientes inválidas**. Si hay alguna, se rechaza la preparación sin token ni escrituras; corregí su problema o marcá `SKIP` y revalidá. `Enviar N correos` envía y `Cancelar` descarta la confirmación. Ver "Envío real". La casilla obligatoria de revisión de destinatarios recuerda que **las vistas de filtro de Sheets no excluyen filas** (solo los filtros normales y las filas ocultas a mano); no se duplica este aviso en otro párrafo.
 
 **Texto compacto (2026-11-15):** Validación deja un único contexto «Pestaña · De» más las tarjetas y listas; Prueba reúne opcionalidad, marca `Email Sent` y números de fila en una línea; la confirmación y la consola evitan repetir conteos ya representados por listas, tarjetas y resultados. El aviso irreversible del servidor y las casillas de seguridad no se reducen.
 
