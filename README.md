@@ -4,7 +4,7 @@ Herramienta pequeña de **combinación de correspondencia** en **Google Apps Scr
 
 ## Identidad del producto
 
-Dentro del panel lateral el producto se presenta como **Mail Merge ZB — Envío desde Google Sheets**: un panel oscuro de 300 px con un riel de etapas y cuatro pasos (campaña, validación, prueba y envío). Por fuera nada cambia: el menú de Sheets sigue siendo **Mail Merge → Abrir Mail Merge**, el título del panel es `Mail Merge` y el archivo es `src/Sidebar.html`. El diseño está en [`plans/2026-11-14_eclipse-console-ui.md`](plans/2026-11-14_eclipse-console-ui.md) (D-49 a D-60).
+Dentro del panel lateral el producto se presenta como **Mail Merge ZB — Envío desde Google Sheets**: un panel oscuro de 300 px con un riel de etapas y cuatro pasos (configuración, validación, prueba y envío). Por fuera nada cambia: el menú de Sheets sigue siendo **Mail Merge → Abrir Mail Merge**, el título del panel es `Mail Merge` y el archivo es `src/Sidebar.html`. El diseño está en [`plans/2026-11-14_eclipse-console-ui.md`](plans/2026-11-14_eclipse-console-ui.md) (D-49 a D-60).
 
 ## Estado
 
@@ -12,27 +12,26 @@ Dentro del panel lateral el producto se presenta como **Mail Merge ZB — Envío
 |---|---|
 | Implementación de V2 | **Completada** según `plans/2026-11-09_mail-merge-v2.md`, en commits locales (sobre la V1 de `plans/2026-11-08_mail-merge-v1.md`) |
 | Interfaz del panel (rediseño interno «Eclipse Console») | **Implementada** según `plans/2026-11-14_eclipse-console-ui.md` (criterios AC-56 a AC-63 con tests offline sobre un DOM falso; AC-64, aceptación visual completa del responsable, queda `PENDING (manual)` (smoke test automatizado de nueve estados en Chromium aprobado)) |
-| Tests offline (lógica y adaptadores simulados) | **380/380 aprobados** el 2026-11-15 (Node.js v22, mocks y tests de la vista previa); ejecutar `node --test` para verificar en tu equipo |
+| Tests offline (lógica y adaptadores simulados) | Verificación en GitHub Actions: `node --test` (Node.js 22). Ver el resultado del commit actual. |
 | Integración con Apps Script, Gmail y Drive | **Piloto real reportado por el responsable; checklist integral pendiente** |
 | Instalación, OAuth y envíos reales | **`clasp push` y envíos reales reportados por el responsable (2026-11-15); resultados de la checklist de aceptación aún por registrar** |
 
-**Nivel alcanzado: `LOCAL_VERIFIED`, no `LIVE_VERIFIED`.** Los tests offline no reemplazan una prueba real en Google. El responsable confirmó haber visto el panel actualizado en Sheets y realizado envíos reales; siguen pendientes las comprobaciones detalladas de los ítems 22 a 26 (especialmente lectores de pantalla, lista de 500 filas y render en diferentes condiciones). La evidencia por criterio está en [`docs/ACCEPTANCE_STATUS.md`](docs/ACCEPTANCE_STATUS.md).
+**Verificación offline, no `LIVE_VERIFIED`.** Los tests offline no reemplazan una prueba real en Google. El responsable confirmó haber visto el panel actualizado en Sheets y realizado envíos reales; siguen pendientes las comprobaciones detalladas de los ítems 22 a 26 (especialmente lectores de pantalla, lista de 500 filas y render en diferentes condiciones). La evidencia por criterio está en [`docs/ACCEPTANCE_STATUS.md`](docs/ACCEPTANCE_STATUS.md).
 
 ## Qué hace
 
 Todo se maneja desde un **panel lateral**: menú **Mail Merge → Abrir Mail Merge**. No hay diálogos emergentes ni pestaña de registro aparte.
 
-- **Configurar campaña:** pestaña de destinatarios, borrador de Gmail, remitente (cuenta propia o alias autorizado), Reply-To opcional y nombre de campaña opcional (si queda vacío, cada envío genera un ID).
+- **Configurar:** pestaña de destinatarios, borrador de Gmail, remitente (cuenta propia o alias autorizado) y Reply-To opcional. Validar guarda las preferencias por usuario.
 - **Personalizar:** marcadores `{{Encabezado}}` en asunto y cuerpo, conservando el HTML y las imágenes inline del borrador.
 - **Adjuntar:** adjuntos comunes del borrador y enlaces de Drive por fila en `File Attachments`, separados por comas. Documentos, hojas y presentaciones de Google se exportan a PDF.
-- **Validar sin enviar:** un radar con elegibles, filas con errores, excluidas y cuota diaria, con la lista de todas las filas a enviar (destinatario y nombres de adjuntos, sin URLs).
-- **Preparar columnas:** agrega las columnas gestionadas que falten y migra una hoja de la V1 (`Mail Merge Status` → `Resultado`, `Scheduled Date` → `Fecha`) sin mover datos, o se bloquea si eso pondría en riesgo datos del operador.
+- **Validar sin enviar:** diagnóstico de columnas presentes y faltantes según el borrador, y un radar con elegibles, filas con errores, excluidas y cuota diaria, con la lista de todas las filas a enviar (destinatario y nombres de adjuntos, sin URLs).
 - **Enviar una prueba:** el mensaje de una fila a la cuenta del operador, con asunto `[PRUEBA]`. La fila queda con `Resultado = Email Sent`: para enviarle el correo al destinatario real hay que borrar ese resultado a mano.
-- **Enviar pendientes:** revisión segura con confirmación explícita en el panel (de un solo uso y con vencimiento a una hora fija), reconocimiento obligatorio de que las vistas de filtro no excluyen destinatarios, consentimiento cuando se reemplazan valores de `Fecha`, `Campaña` o `Detalle`, lock contra ejecuciones simultáneas, revalidación de filas y adjuntos, consola con progreso en vivo y resultado por fila, y ayudas contextuales, sin reintentos automáticos ante resultados dudosos.
+- **Enviar pendientes:** revisión segura con confirmación explícita en el panel (de un solo uso y con vencimiento a una hora fija), reconocimiento obligatorio de que las vistas de filtro no excluyen destinatarios, consentimiento cuando se reemplazan valores de `Fecha` o `Detalle`, lock contra ejecuciones simultáneas, revalidación de filas y adjuntos, consola con progreso en vivo y resultado por fila, y ayudas contextuales, sin reintentos automáticos ante resultados dudosos.
 
 ## Hoja y estados
 
-La fila 1 contiene los encabezados. Se respetan los literales `Email Address` (obligatorio), `File Attachments` (opcional) y las cuatro columnas gestionadas, obligatorias: `Fecha`, `Campaña`, `Resultado` y `Detalle`. `Mail Merge Status` y `Scheduled Date` son encabezados heredados que solo reconoce "Preparar columnas".
+La fila 1 debe contener `Email Address`, `Resultado`, `Fecha` y `Detalle`, además de las columnas utilizadas por los marcadores del borrador. `File Attachments` es opcional. La pestaña identifica la campaña; si ya existe una columna `Campaña`, se conserva como dato libre. **Validar nunca agrega, renombra ni borra columnas.** Los encabezados heredados `Mail Merge Status` y `Scheduled Date` bloquean la operación; consultá la guía antes de adaptar manualmente una hoja antigua.
 
 | `Resultado` | Significado |
 |---|---|
@@ -85,7 +84,7 @@ clasp push
 node tools/preview-sidebar.js [estado]
 ```
 
-Estados: `inicial`, `sin-borradores`, `configurada`, `setup`, `bloqueada`, `lista`, `prueba`, `envio`, `consentimiento`, `enviando`, `terminada`, `revisar`, `incierta` y `lista-500` (500 filas). El simulador respeta los bloqueos globales: `bloqueada` y `setup` sin preparar columnas no permiten obtener una confirmación ficticia válida. Se abre `tmp/sidebar-preview.html` en Chrome o Edge y se cambia de estado con la barra o con `?state=<estado>`; el panel mide 300 px. La checklist visual está en `docs/OPERATIONS.md`. **No valida lo que `HtmlService` ignora o reescribe ni reemplaza la validación en vivo**. El responsable aprobó visualmente la interfaz y la probó en Sheets, pero AC-64 no se considera cerrada hasta registrar los resultados de toda su checklist (incluidas las 500 filas y la navegación por teclado). No hay capturas en el repositorio; cuando existan, se guardarán en `docs/screenshots/`.
+Estados: `inicial`, `sin-borradores`, `configurada`, `setup`, `bloqueada`, `lista`, `prueba`, `envio`, `consentimiento`, `enviando`, `terminada`, `revisar`, `incierta` y `lista-500` (500 filas). El simulador respeta los bloqueos globales: `bloqueada` y `setup` (columnas faltantes) no permiten obtener una confirmación ficticia válida. Se abre `tmp/sidebar-preview.html` en Chrome o Edge y se cambia de estado con la barra o con `?state=<estado>`; el panel mide 300 px. La checklist visual está en `docs/OPERATIONS.md`. **No valida lo que `HtmlService` ignora o reescribe ni reemplaza la validación en vivo**. El responsable aprobó visualmente la interfaz y la probó en Sheets, pero AC-64 no se considera cerrada hasta registrar los resultados de toda su checklist (incluidas las 500 filas y la navegación por teclado). No hay capturas en el repositorio; cuando existan, se guardarán en `docs/screenshots/`.
 
 ## Estructura
 
@@ -95,7 +94,6 @@ mailmerge_sdd_local/
 ├── CLAUDE.md            # Instrucciones específicas para Claude Code
 ├── LICENSE              # Licencia MIT
 ├── src/                 # Código Apps Script V8, Sidebar.html y appsscript.json (manifest y scopes)
-│   ├── Setup.js         #   "Preparar columnas" (migración de encabezados)
 │   ├── Confirmation.js  #   Confirmación por token y registro de progreso en caché
 │   ├── Sidebar.html     #   Panel Mail Merge ZB (HTML, CSS y JavaScript)
 │   └── …                #   Config, Sheet, Preflight, Template, Attachments, Send, Services, Ui
@@ -104,7 +102,7 @@ mailmerge_sdd_local/
 │   ├── fixtures/sidebar-views.js   # Vistas ficticias de la sidebar (también para la vista previa)
 │   ├── sidebar-console.test.js     # Tests de Eclipse Console (AC-56 a AC-62)
 │   └── preview-sidebar.test.js     # Regresión del simulador local
-├── plans/               # Planes implementados: V1, V2 y Eclipse Console
+├── plans/               # Planes históricos y de mantenimiento
 └── docs/
     ├── OPERATIONS.md         # Guía de operación, checklist del piloto y checklist visual
     ├── ACCEPTANCE_STATUS.md  # Estado de criterios de aceptación y tests
@@ -137,11 +135,11 @@ $env:Path = "C:\ruta\a\node;$env:Path"
 node --test
 ```
 
-Controles adicionales: `node --check <archivo.js>` (incluido `tools/preview-sidebar.js`), `git diff --check`, `git status --short` y `git remote -v` (debe estar vacío).
+Controles adicionales: `node --check <archivo.js>` (incluido `tools/preview-sidebar.js`), `git diff --check`, `git status --short` y `git remote -v` (verificar el remoto autorizado).
 
 ## Validación en Google pendiente
 
-El responsable confirmó una instalación mediante `clasp`, la visualización de la interfaz en Sheets y envíos reales el 2026-11-15. Estos son resultados de una prueba operativa informada, **no una certificación de todos los escenarios**. Falta documentar individualmente los controles pertinentes de [`docs/OPERATIONS.md`](docs/OPERATIONS.md), particularmente accesibilidad, grandes volúmenes, fallas y comportamiento de filtros. Los scopes de `src/appsscript.json` (sin cambios respecto de la V1) incluyen `https://mail.google.com/` y `drive.readonly`, de acceso amplio; toda nueva instalación necesita una revisión y autorización explícita de esos permisos. Para futuras pruebas, usar hoja, datos, archivos y destinatarios autorizados.
+El responsable confirmó una instalación mediante `clasp`, la visualización de la interfaz en Sheets y envíos reales el 2026-11-15, antes de la simplificación del 2026-12-03. Esta revisión todavía no se desplegó ni se probó en Google. Estos son resultados de una prueba operativa informada, **no una certificación de todos los escenarios**. Falta documentar individualmente los controles pertinentes de [`docs/OPERATIONS.md`](docs/OPERATIONS.md), particularmente accesibilidad, grandes volúmenes, fallas y comportamiento de filtros. Los scopes de `src/appsscript.json` (sin cambios respecto de la V1) incluyen `https://mail.google.com/` y `drive.readonly`, de acceso amplio; toda nueva instalación necesita una revisión y autorización explícita de esos permisos. Para futuras pruebas, usar hoja, datos, archivos y destinatarios autorizados.
 
 ## Licencia
 

@@ -1125,3 +1125,15 @@ test('D-46: una excepción de Gmail cuya dirección cae justo en el recorte no f
   assertNoPartialAddress(String(fake.getCell(3, 'Detalle')), EMAILS[3]);
   assert.equal(progressRecords(fake, prep.token).pop().state, 'TERMINADO');
 });
+
+
+test('Una columna Campaña existente conserva sus datos durante el envío y no exige consentimiento', () => {
+  const { ctx, fake } = setup();
+  fake.setCell(2, 'Campaña', 'Dato histórico');
+  const { prep, result } = runSend(ctx, fake);
+  assert.equal(prep.ok, true);
+  assert.equal(prep.view.consentRequired, false);
+  assert.equal(result.counts.sent, 3);
+  assert.equal(fake.getCell(2, 'Campaña'), 'Dato histórico');
+  assert.ok(fake.calls.cellWrites.every((write) => write.cells.every((cell) => cell.column !== COL.CAMPAIGN)));
+});

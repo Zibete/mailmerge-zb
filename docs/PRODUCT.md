@@ -18,9 +18,11 @@ The goal is a **near-equivalent, smaller, locally maintainable alternative**, no
 
 ## Compatibility contract
 
-**V2 (D-31, aprobada el 2026-11-09):** los resultados viven en cuatro columnas gestionadas de la propia pestaña y la pestaña de registro aparte deja de escribirse (D-32). Las líneas 7 de "Intended workflow" y 3 de "Core acceptance outcomes" describen la intención de la V1: en la V2 la prueba deja `Resultado = Email Sent` en la fila probada (D-40) y no hay registro aparte.
+**Nota de vigencia (2026-12-03):** esta tabla conserva el diseño histórico V2. El contrato actual está en `OPERATIONS.md` y el plan de simplificación: la pestaña identifica la campaña, `Campaña` deja de ser reservada y no existe migración automática. Los encabezados heredados bloquean el envío.
 
-| Columna | Significado | Decisión vigente (V2) |
+**V2 histórica (D-31, aprobada el 2026-11-09):** los resultados viven en cuatro columnas gestionadas de la propia pestaña y la pestaña de registro aparte deja de escribirse (D-32). Las líneas 7 de "Intended workflow" y 3 de "Core acceptance outcomes" describen la intención de la V1: en la V2 la prueba deja `Resultado = Email Sent` en la fila probada (D-40) y no hay registro aparte.
+
+| Columna | Significado | Decisión histórica (V2) |
 |---|---|---|
 | `Email Address` | Destino de un correo por fila | Obligatoria, nombre exacto |
 | `File Attachments` | Enlaces de Drive separados por coma, propios de la fila | Opcional, validación estricta |

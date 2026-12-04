@@ -1,5 +1,9 @@
 # Estado de aceptación — Mail Merge V2
 
+## Simplificación del 2026-12-03
+
+La evidencia detallada de las secciones históricas corresponde a las revisiones anteriores. Los criterios exclusivos de migración (AC-42, AC-43, AC-44 y AC-53) y nombre de campaña manual (parte de AC-46) fueron retirados por decisión aprobada. Los criterios de encabezados, diagnóstico, persistencia, consentimiento, huellas y navegación se adaptaron al nuevo contrato; no se declara aceptación integral de la revisión en Google. Ver el [plan vigente](../plans/2026-12-03_simplify-operator-workflow.md) y el resultado de GitHub Actions del commit actual.
+
 **Nivel alcanzado: `LOCAL_VERIFIED` para la suite automatizada.** El responsable reportó el 2026-11-15 que probó el HTML dentro de Google Sheets, ejecutó `clasp push` y envió correos reales. Se reconoce esa prueba manual, pero no se declara `LIVE_VERIFIED` para todos los criterios sin resultados documentados por ítem. Los tests usan servicios simulados (`tests/helpers/fakes.js`), un DOM falso para la sidebar (`tests/helpers/fake-dom.js`) y fixtures sintéticos (`tests/fixtures/campaign.js`, con la pestaña V2 y `createLegacyFixture()` con los encabezados V1). Un test local que pasa no prueba la integración con Google: las partes que dependen del runtime de Apps Script, Gmail o Drive se listan al final como `PENDING LIVE VALIDATION`.
 
 Fecha de la verificación: 2026-11-09 (V2) y 2026-11-15 (Eclipse Console, AC-56 a AC-64). Planes: `plans/2026-11-09_mail-merge-v2.md` (evoluciona `plans/2026-11-08_mail-merge-v1.md`) y `plans/2026-11-14_eclipse-console-ui.md` (diseño vigente de la interfaz). Guía de operación: [`OPERATIONS.md`](OPERATIONS.md).
