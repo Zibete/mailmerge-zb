@@ -186,9 +186,8 @@ test('R-02: configuración incompleta, pestaña borrada o borrador borrado son e
 
   const incomplete = ctx.buildPreflight_(fake.deps, { ...fixture.config, draftId: '' });
   assert.equal(incomplete.ok, false);
-  const incompleteError = incomplete.globalErrors.find((e) => e.includes('configuración de la campaña está incompleta'));
+  const incompleteError = incomplete.globalErrors.find((e) => e.includes('Seleccioná una pestaña, un borrador y un remitente.'));
   assert.ok(incompleteError);
-  assert.ok(incompleteError.includes('sección "Campaña"'));
   assert.ok(!incompleteError.includes('Configurar campaña'));
   const missingConfig = ctx.buildPreflight_(fake.deps, null);
   assert.equal(missingConfig.ok, false);
@@ -245,52 +244,34 @@ test('D-23: attachmentNames sigue el orden de la celda sin llamadas extra a Driv
   ]);
 });
 
-test('AC-45 / D-35: con encabezados V1 la validación da error global y devuelve el plan de columnas', () => {
+test('Encabezados heredados bloquean el envío incluso si existen los nuevos', () => {
   const { ctx, fixture, fake } = setup(undefined, createLegacyFixture);
+  fixture.sheets[0].values[0].push('Resultado', 'Fecha', 'Detalle');
   const report = ctx.buildPreflight_(fake.deps, fixture.config);
-
   assert.equal(report.ok, false);
-  assert.ok(
-    report.globalErrors.includes('La pestaña tiene encabezados de la versión anterior; usá "Preparar columnas"')
-  );
   assert.equal(report.valid.length, 0);
-  assert.equal(report.setup.needed, true);
-  assert.equal(report.setup.headerKey, JSON.stringify(fixture.sheets[0].values[0]));
-  assert.deepEqual(plain(report.setup.renames), [
-    { column: 4, from: 'Mail Merge Status', to: 'Resultado' },
-    { column: 5, from: 'Scheduled Date', to: 'Fecha' },
-  ]);
-  assert.deepEqual(plain(report.setup.appends), [
-    { column: 6, name: 'Campaña' },
-    { column: 7, name: 'Detalle' },
-  ]);
-  assert.deepEqual(plain(report.setup.errors), []);
+  assert.match(report.globalErrors.join(' '), /Mail Merge Status/);
   assertNoSideEffects(fake);
 });
 
-test('D-35: una pestaña V2 a la que le falta una columna gestionada devuelve el plan con el agregado', () => {
+test('Diagnóstico incluye columnas fijas y marcadores faltantes simultáneamente', () => {
   const { ctx, fixture, fake } = setup();
-  // Sin `Detalle` (última columna del fixture).
   fixture.sheets[0].values = fixture.sheets[0].values.map((row) => row.slice(0, 7));
-  const report = ctx.buildPreflight_(fake.deps, fixture.config);
-
-  assert.equal(report.ok, false);
-  assert.ok(report.globalErrors.includes('Falta el encabezado requerido "Detalle" en la fila 1.'));
-  assert.equal(report.setup.needed, true);
-  assert.deepEqual(plain(report.setup.renames), []);
-  assert.deepEqual(plain(report.setup.appends), [{ column: 7, name: 'Detalle' }]);
+  fake.setTemplate({ subject: 'Notice {{Missing}}' });
+  const view = ctx.buildValidationView_(ctx.buildPreflight_(fake.deps, fixture.config));
+  assert.equal(view.ok, false);
+  assert.ok(view.structure.required.some((c) => c.name === 'Detalle' && c.status === 'missing'));
+  assert.ok(view.structure.fields.some((c) => c.name === 'Missing' && c.status === 'missing'));
   assertNoSideEffects(fake);
 });
 
-test('D-35: una pestaña V2 completa no necesita plan de columnas (setup null)', () => {
+test('La columna Campaña no es necesaria para validar', () => {
   const { ctx, fixture, fake } = setup();
+  fixture.sheets[0].values = fixture.sheets[0].values.map((row) => row.filter((_, i) => i !== 5));
   const report = ctx.buildPreflight_(fake.deps, fixture.config);
   assert.equal(report.ok, true);
-  assert.equal(report.setup, null);
-
-  // Con otros errores globales (sin cuenta) tampoco hay plan.
-  const noAccount = setup({ userEmail: '' });
-  assert.equal(noAccount.ctx.buildPreflight_(noAccount.fake.deps, noAccount.fixture.config).setup, null);
+  assert.equal(report.valid.length, 3);
+  assertNoSideEffects(fake);
 });
 
 test('AC-45 / D-35: un marcador de columna gestionada es error global exacto en asunto, texto plano o HTML', () => {
@@ -298,7 +279,7 @@ test('AC-45 / D-35: un marcador de columna gestionada es error global exacto en 
     [{ subject: 'Notice {{Resultado}}' }, ['Resultado']],
     [{ plainBody: 'Hello {{Fecha}}' }, ['Fecha']],
     [{ htmlBody: '<p>{{Detalle}}</p><img src="cid:logo" alt="logo.png">' }, ['Detalle']],
-    [{ subject: '{{Campaña}} {{Reference}}', plainBody: 'Hello {{Campaña}} {{Fecha}}' }, ['Campaña', 'Fecha']],
+    [{ subject: '{{Detalle}} {{Reference}}', plainBody: 'Hello {{Detalle}} {{Fecha}}' }, ['Detalle', 'Fecha']],
   ];
   for (const [patch, names] of cases) {
     const { ctx, fixture, fake } = setup();
@@ -318,7 +299,8 @@ test('AC-45 / D-35: un marcador de columna gestionada es error global exacto en 
 const VALIDATION_VIEW_KEYS = [
   'ok',
   'globalErrors',
-  'setup',
+  'configValid',
+  'structure',
   'sheetName',
   'subject',
   'from',
@@ -356,7 +338,7 @@ test('AC-33 / D-42: buildValidationView_ lista todas las filas válidas con dest
   assert.deepEqual(Object.keys(view).sort(), VALIDATION_VIEW_KEYS);
   assert.equal(view.ok, true);
   assert.deepEqual(plain(view.globalErrors), []);
-  assert.equal(view.setup, null);
+  assert.equal(view.structure.required.length, 4);
   assert.equal(view.sheetName, 'Recipients');
   assert.equal(view.subject, 'Notice {{Reference}}');
   assert.equal(view.from, 'operator@example.test');
@@ -404,7 +386,7 @@ test('AC-33 / D-42: buildValidationView_ lista todas las filas válidas con dest
   assert.ok(!text.includes('\\n'));
 });
 
-test('AC-33 / D-42: buildValidationView_ con errores globales trae el plan y ninguna fila', () => {
+test('AC-33 / D-42: buildValidationView_ con errores globales trae el diagnóstico y ninguna fila', () => {
   const { ctx, fixture, fake } = setup(undefined, createLegacyFixture);
   fake.deps.quota.remaining = () => {
     throw new Error('Falso: cuota no disponible');
@@ -414,10 +396,8 @@ test('AC-33 / D-42: buildValidationView_ con errores globales trae el plan y nin
   assert.deepEqual(plain(view), JSON.parse(JSON.stringify(view)));
   assert.deepEqual(Object.keys(view).sort(), VALIDATION_VIEW_KEYS);
   assert.equal(view.ok, false);
-  assert.ok(view.globalErrors.includes('La pestaña tiene encabezados de la versión anterior; usá "Preparar columnas"'));
-  assert.equal(view.setup.needed, true);
-  assert.equal(view.setup.headerKey, JSON.stringify(fixture.sheets[0].values[0]));
-  assert.equal(view.setup.appends.length, 2);
+  assert.ok(view.globalErrors.includes('Revisá Mail Merge Status y Scheduled Date. Conservá los estados históricos en Resultado antes de continuar.'));
+  assert.ok(view.structure.required.some((column) => column.status === 'missing'));
   assert.equal(view.quotaRemaining, null);
   assert.deepEqual(plain(view.counts), { valid: 0, invalid: 0, excluded: 0 });
   assert.deepEqual(plain(view.rows), []);
@@ -450,12 +430,12 @@ test('D-41 / D-42: con MAX_CONFIRM_ROWS reducido, rows e invalidRows se cortan y
   assert.deepEqual(plain(wide.commonAttachments), ['common-terms.pdf']);
 });
 
-test('AC-54 / D-47: overwriteRows lista las filas válidas con Fecha, Campaña o Detalle con valor, sin los valores', () => {
+test('AC-54 / D-47: overwriteRows lista las filas válidas con Fecha o Detalle con valor, sin los valores', () => {
   const { ctx, fixture, fake } = setup();
   fake.setCell(3, 'Detalle', 'x');
   fake.setCell(4, 'Fecha', '2026-01-01');
   // Un valor de solo espacios no cuenta.
-  fake.setCell(2, 'Campaña', '   ');
+  fake.setCell(2, 'Campaña', 'Dato del usuario');
   // Una fila con Resultado no vacío no es válida: no aparece aunque tenga Detalle.
   fake.appendRow(
     buildRow({ 'Email Address': 'done@example.test', Resultado: 'Email Sent', Detalle: 'enviado antes' })
@@ -475,7 +455,7 @@ test('AC-54 / D-47: overwriteRows lista las filas válidas con Fecha, Campaña o
   assertNoSideEffects(fake);
 });
 
-test('AC-54 / D-47: findOverwriteRows_ ordena por fila y nombra las columnas como Fecha, Campaña, Detalle', () => {
+test('AC-54 / D-47: findOverwriteRows_ ordena por fila y nombra las columnas como Fecha, Detalle', () => {
   const ctx = loadAppsScript();
   const columns = { email: 0, attachments: -1, date: 1, campaign: 2, result: 3, detail: 4 };
   const rows = [
@@ -485,7 +465,6 @@ test('AC-54 / D-47: findOverwriteRows_ ordena por fila y nombra las columnas com
   ];
   assert.deepEqual(plain(ctx.findOverwriteRows_(rows, columns)), [
     { rowNumber: 5, columns: ['Fecha', 'Detalle'] },
-    { rowNumber: 7, columns: ['Campaña'] },
   ]);
   assert.deepEqual(plain(ctx.findOverwriteRows_([], columns)), []);
 
@@ -502,19 +481,19 @@ test('AC-54 / D-47: formatOverwriteConsent_ arma el texto de la casilla con colu
       { rowNumber: 3, columns: ['Detalle'] },
       { rowNumber: 4, columns: ['Fecha'] },
     ]),
-    'Acepto que se reemplacen los valores existentes de Fecha, Campaña o Detalle en 2 filas: ' +
+    'Acepto reemplazar los valores existentes de Fecha o Detalle en 2 filas: ' +
       'fila 3 (Detalle), fila 4 (Fecha)'
   );
   assert.equal(
-    ctx.formatOverwriteConsent_([{ rowNumber: 9, columns: ['Fecha', 'Campaña'] }]),
-    'Acepto que se reemplacen los valores existentes de Fecha, Campaña o Detalle en 1 fila: fila 9 (Fecha, Campaña)'
+    ctx.formatOverwriteConsent_([{ rowNumber: 9, columns: ['Fecha', 'Detalle'] }]),
+    'Acepto reemplazar los valores existentes de Fecha o Detalle en 1 fila: fila 9 (Fecha, Detalle)'
   );
 
   const many = Array.from({ length: 25 }, (_, i) => ({ rowNumber: i + 2, columns: ['Fecha', 'Detalle'] }));
   const text = ctx.formatOverwriteConsent_(many);
   assert.ok(
     text.startsWith(
-      'Acepto que se reemplacen los valores existentes de Fecha, Campaña o Detalle en 25 filas: ' +
+      'Acepto reemplazar los valores existentes de Fecha o Detalle en 25 filas: ' +
         'fila 2 (Fecha, Detalle), fila 3 (Fecha, Detalle)'
     )
   );

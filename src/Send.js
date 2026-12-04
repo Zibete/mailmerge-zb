@@ -122,11 +122,11 @@ const SEND_TEXT_ = {
   ACCEPTED: 'Aceptado por Gmail',
   // Textos de la Fase B V2 (`executeConfirmed_`).
   UNKNOWN_KIND: 'Tipo de confirmación desconocido; no se envió nada',
-  CONSENT: 'Falta el consentimiento para reemplazar Fecha, Campaña o Detalle; volvé a revisar y confirmar',
+  CONSENT: 'Falta el consentimiento para reemplazar Fecha o Detalle; volvé a revisar y confirmar',
   CONFIG_CHANGED:
     'La configuración de la campaña cambió después de la confirmación; no se envió nada. Volvé a validar y confirmar',
   CLAIM: 'Envío iniciado; si Resultado sigue en ENVIANDO, revisá la carpeta Enviados',
-  META_CHANGED: 'Fecha, Campaña o Detalle cambiaron después de la confirmación; la fila no se modificó',
+  META_CHANGED: 'Fecha o Detalle cambiaron después de la confirmación; la fila no se modificó',
   TEST_ACCOUNT: 'La cuenta que ejecuta no es la de la prueba; no se envió nada',
 };
 
@@ -186,7 +186,7 @@ function sendDetailText_(text) {
 }
 
 // La configuración vigente es idéntica a la confirmada (D-43): pestaña,
-// borrador, remitente, Reply-To y nombre de campaña.
+// borrador, remitente, y Reply-To.
 function sameConfirmedConfig_(config, confirmed) {
   if (!config || !confirmed) {
     return false;
@@ -195,8 +195,7 @@ function sameConfirmedConfig_(config, confirmed) {
     config.sheetId === confirmed.sheetId &&
     String(config.draftId || '') === confirmed.draftId &&
     String(config.from || '') === confirmed.from &&
-    String(config.replyTo || '') === confirmed.replyTo &&
-    String(config.campaignName || '') === confirmed.campaignName
+    String(config.replyTo || '') === confirmed.replyTo
   );
 }
 
@@ -209,7 +208,7 @@ function sameConfirmedConfig_(config, confirmed) {
  * 2. Lock del documento; si no está disponible, la confirmación queda sin
  *    consumir (D-45).
  * 3. Con el lock tomado: `takeConfirmation_` la verifica y la consume antes de
- *    cualquier escritura. Si tiene filas con `Fecha`, `Campaña` o `Detalle` a
+ *    cualquier escritura. Si tiene filas con `Fecha` o `Detalle` a
  *    reemplazar, exige `overwriteConsent === true` (D-47).
  * 4. La configuración vigente tiene que ser la confirmada (D-43) y la
  *    validación al momento del envío no puede tener errores globales ni otra
@@ -219,7 +218,7 @@ function sameConfirmedConfig_(config, confirmed) {
  * 5. Por fila confirmada, en orden ascendente: corte por tiempo y por cuota;
  *    la fila tiene que seguir válida con el mismo digest, también en la
  *    relectura; la huella de metadatos de la relectura tiene que coincidir
- *    (D-48); mensaje completo; claim (`Fecha`, `Campaña`, `Detalle`,
+ *    (D-48); mensaje completo; claim (`Fecha`, `Detalle`,
  *    `Resultado = ENVIANDO`); Gmail; verificación de que la fila sigue en su
  *    lugar; éxito (`Detalle`, `Resultado = Email Sent`). Las escrituras siguen
  *    D-37: una fila omitida, un claim fallido o una fila desplazada no escriben
@@ -453,7 +452,6 @@ function runConfirmedRows_(deps, token, kind, overwriteConsent, filterAcknowledg
     try {
       write(rowNumber, [
         { column: columns.date, value: new Date(deps.clock.now()) },
-        { column: columns.campaign, value: snapshot.campaign },
         { column: columns.detail, value: SEND_TEXT_.CLAIM },
         { column: columns.result, value: STATUS.SENDING },
       ]);
@@ -606,7 +604,6 @@ function buildSendResultView_(result) {
   }
 
   const sent = view.counts.sent;
-  lines.push('Campaña: ' + view.campaign);
   lines.push(sent === 1 ? '1 correo aceptado por Gmail' : sent + ' correos aceptados por Gmail');
   lines.push('Filas procesadas: ' + view.counts.processed + ' de ' + view.counts.total);
   if (view.counts.skipped > 0) {

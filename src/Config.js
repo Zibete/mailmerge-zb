@@ -2,33 +2,25 @@
  * Constantes compartidas del Mail Merge.
  *
  * Los valores de encabezados y estados son literales de compatibilidad con los
- * operadores y con las hojas existentes: no se traducen. Los encabezados V2
- * (`Fecha`, `Campaña`, `Resultado`, `Detalle`) son literales de compatibilidad
- * aprobados en D-31, que reemplaza a D-01 en lo que respecta a encabezados;
- * `Mail Merge Status` y `Scheduled Date` quedan como encabezados heredados que
- * solo reconoce la migración.
+ * operadores y con las hojas existentes. Los encabezados heredados bloquean
+ * el envío; nunca se modifican automáticamente.
  * Ningún archivo usa estas constantes en su nivel superior, por lo que el
  * orden de carga de los archivos no importa.
  */
 
 // Encabezados que el código reconoce en la fila 1 de la pestaña de la campaña.
-// `Fecha`, `Campaña`, `Resultado` y `Detalle` son las columnas gestionadas: las
-// escribe el script durante el envío (D-31).
+// Fecha, Resultado y Detalle son las columnas gestionadas.
 const HEADERS = {
   EMAIL: 'Email Address',
   ATTACHMENTS: 'File Attachments',
   DATE: 'Fecha',
-  CAMPAIGN: 'Campaña',
   RESULT: 'Resultado',
   DETAIL: 'Detalle',
 };
 
-// Columnas gestionadas en el orden en que la migración las agrega: `Resultado`
-// primero, para que toda migración interrumpida ya la tenga (D-33, D-34 d).
-const MANAGED_HEADERS = [HEADERS.RESULT, HEADERS.DATE, HEADERS.CAMPAIGN, HEADERS.DETAIL];
+const MANAGED_HEADERS = [HEADERS.RESULT, HEADERS.DATE, HEADERS.DETAIL];
 
-// Encabezados de la V1, que solo reconoce la migración (D-31). Su presencia en
-// la pestaña hace fallar la validación hasta usar "Preparar columnas".
+// Encabezados heredados: su presencia bloquea la validación.
 const LEGACY_HEADERS = {
   STATUS: 'Mail Merge Status',
   SCHEDULED: 'Scheduled Date',
@@ -84,9 +76,6 @@ const LIMITS = {
   // 300 caracteres de `Detalle` (D-38): un motivo resumido en una línea, que se
   // lee en la celda sin volverla ilegible ni registrar más de lo necesario.
   MAX_DETAIL_CHARS: 300,
-  // 80 caracteres de nombre de campaña (D-39): suficiente para un nombre
-  // descriptivo y corto de escribir en la columna `Campaña` de cada fila.
-  MAX_CAMPAIGN_NAME_CHARS: 80,
 };
 
 // Pestaña de registro de la V1 (D-32): el script ya no la escribe ni la borra
@@ -101,7 +90,6 @@ const PROPERTY_KEYS = {
   DRAFT_ID: 'MM_DRAFT_ID',
   FROM: 'MM_FROM',
   REPLY_TO: 'MM_REPLY_TO',
-  CAMPAIGN_NAME: 'MM_CAMPAIGN_NAME',
 };
 
 // Prefijos de las claves en `CacheService.getUserCache()`: snapshot de

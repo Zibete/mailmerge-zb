@@ -31,7 +31,7 @@ const V2_HEADERS = [
 ];
 const WRONG_KIND_MESSAGE = 'La confirmación no corresponde a esta operación; volvé a revisar';
 const INVALID_MESSAGE = 'La confirmación venció o no es válida; volvé a revisar';
-const CONSENT_MESSAGE = 'Falta el consentimiento para reemplazar Fecha, Campaña o Detalle; volvé a revisar y confirmar';
+const CONSENT_MESSAGE = 'Falta el consentimiento para reemplazar Fecha o Detalle; volvé a revisar y confirmar';
 
 // Contexto con `createServices_` reemplazado por el falso: las declaraciones
 // de función de un script son propiedades del objeto global del contexto, así
@@ -265,7 +265,7 @@ test('AC-32 / AC-52: src/Sidebar.html usa getPanelState, executeSendPending, get
 
   assert.ok(html.includes('getPanelState()'));
   assert.equal(html.includes('getConfigOptions'), false);
-  assert.ok(html.includes('saveConfig('));
+  assert.ok(html.includes('validateCampaign('));
   assert.ok(html.includes('executeSendPending('));
   assert.ok(html.includes('getSendProgress('));
   assert.ok(html.includes('cancelConfirmation('));
@@ -275,12 +275,17 @@ test('AC-32 / AC-52: src/Sidebar.html usa getPanelState, executeSendPending, get
 
 // --- AC-33: validar es de solo lectura -------------------------------------
 
-test('AC-33: validateCampaign_ no envía ni escribe hoja, caché, configuración ni toma el lock; lista todas las filas válidas', () => {
+test('AC-33: validateCampaign_ guarda preferencias sin enviar ni escribir hoja, caché o tomar el lock; lista todas las filas válidas', () => {
   const { ctx, fake } = setup();
 
-  const view = plain(ctx.validateCampaign_(fake.deps));
+  const view = plain(ctx.validateCampaign_(fake.deps, VALID_INPUT));
 
-  assertNoWrites(fake);
+  assert.equal(fake.calls.configWrites.length, 1);
+  assert.equal(fake.calls.cellWrites.length, 0);
+  assert.equal(fake.calls.headerWrites.length, 0);
+  assert.equal(fake.calls.sent.length, 0);
+  assert.equal(fake.calls.cachePuts.length, 0);
+  assert.equal(fake.calls.lockCalls.length, 0);
   assert.equal(view.ok, true, JSON.stringify(view.globalErrors));
   assert.deepEqual(view.counts, { valid: 3, invalid: 0, excluded: 0 });
   assert.deepEqual(
@@ -292,16 +297,16 @@ test('AC-33: validateCampaign_ no envía ni escribe hoja, caché, configuración
     ]
   );
   assert.equal(view.moreRows, 0);
-  assert.equal(view.setup, null);
+  assert.equal(view.structure.required.length, 4);
 });
 
 test('AC-33: el envoltorio validateCampaign() devuelve la misma vista sin efectos', () => {
   const { ctx, fake } = setup();
 
-  const view = plain(ctx.validateCampaign());
+  const view = plain(ctx.validateCampaign(VALID_INPUT));
 
-  assertNoWrites(fake);
-  assert.deepEqual(view, plain(ctx.validateCampaign_(fake.deps)));
+  assert.equal(fake.calls.configWrites.length, 1);
+  assert.deepEqual(view, plain(ctx.validateCampaign_(fake.deps, VALID_INPUT)));
 });
 
 // --- getPanelState_ y saveConfig_ (portados de la V1 + D-39, D-32) ---------
@@ -321,7 +326,6 @@ test('getPanelState_ lista pestañas, borradores y remitentes y la configuració
     draftId: DRAFT_ID,
     from: USER_EMAIL,
     replyTo: '',
-    campaignName: '',
   });
   assertNoWrites(fake);
 });
@@ -333,11 +337,11 @@ test('getPanelState_ sin configuración guardada devuelve current: null', () => 
   assert.equal(plain(ctx.getPanelState_(fake.deps)).current, null);
 });
 
-test('saveConfig_ guarda sheetId numérico a partir del texto del select', () => {
+test('validateCampaign_ guarda sheetId numérico a partir del texto del select', () => {
   const { ctx, fake } = setup();
 
   const saved = plain(
-    ctx.saveConfig_(fake.deps, { sheetId: '101', draftId: DRAFT_ID, from: ALIAS_EMAIL, replyTo: ' respuestas@example.test ' })
+    ctx.validateCampaign_(fake.deps, { sheetId: '101', draftId: DRAFT_ID, from: ALIAS_EMAIL, replyTo: ' respuestas@example.test ' })
   );
 
   const expected = {
@@ -345,18 +349,17 @@ test('saveConfig_ guarda sheetId numérico a partir del texto del select', () =>
     draftId: DRAFT_ID,
     from: ALIAS_EMAIL,
     replyTo: 'respuestas@example.test',
-    campaignName: '',
   };
   assert.equal(fake.calls.configWrites.length, 1);
   assert.deepEqual(plain(fake.calls.configWrites[0]), expected);
   assert.equal(typeof fake.calls.configWrites[0].sheetId, 'number');
-  assert.deepEqual(saved, expected);
+  assert.equal(saved.configValid, true);
 });
 
 test('saveConfig_ acepta Reply-To vacío', () => {
   const { ctx, fake } = setup();
 
-  ctx.saveConfig_(fake.deps, VALID_INPUT);
+  ctx.validateCampaign_(fake.deps, VALID_INPUT);
 
   assert.equal(fake.calls.configWrites.length, 1);
   assert.equal(fake.calls.configWrites[0].replyTo, '');
@@ -373,64 +376,36 @@ const REJECTIONS = [
 ];
 
 for (const [title, patch, pattern] of REJECTIONS) {
-  test(`saveConfig_ rechaza ${title} sin llamar a setConfig`, () => {
+  test(`validateCampaign_ rechaza ${title} sin llamar a setConfig`, () => {
     const { ctx, fake } = setup();
 
-    assert.throws(() => ctx.saveConfig_(fake.deps, { ...VALID_INPUT, ...patch }), pattern);
+    const view = ctx.validateCampaign_(fake.deps, { ...VALID_INPUT, ...patch });
+    assert.equal(view.configValid, false);
+    assert.match(view.globalErrors.join(' '), pattern);
     assert.equal(fake.calls.configWrites.length, 0);
   });
 }
 
-test('AC-46 / D-39: saveConfig_ guarda el nombre de campaña saneado (sin CR/LF ni tabulaciones, recortado)', () => {
-  const { ctx, fake } = setup();
 
-  const saved = plain(ctx.saveConfig_(fake.deps, { ...VALID_INPUT, campaignName: '  Aviso\r\nde\tnoviembre  ' }));
 
-  assert.equal(saved.campaignName, 'Aviso de noviembre');
-  assert.equal(fake.calls.configWrites[0].campaignName, 'Aviso de noviembre');
-  assert.equal(plain(ctx.getPanelState_(fake.deps)).current.campaignName, 'Aviso de noviembre');
-});
 
-test('AC-46 / D-39: saveConfig_ acepta 80 caracteres y rechaza 81 sin llamar a setConfig', () => {
-  const { ctx, fake } = setup();
 
-  assert.throws(() => ctx.saveConfig_(fake.deps, { ...VALID_INPUT, campaignName: 'x'.repeat(81) }), /80 caracteres/);
-  assert.equal(fake.calls.configWrites.length, 0);
 
-  // El límite se mide después de recortar.
-  ctx.saveConfig_(fake.deps, { ...VALID_INPUT, campaignName: ' ' + 'x'.repeat(80) + ' ' });
-  assert.equal(fake.calls.configWrites.length, 1);
-  assert.equal(fake.calls.configWrites[0].campaignName, 'x'.repeat(80));
-});
 
-test('AC-46 / D-39: saveConfig_ con nombre vacío, en blanco o ausente guarda campaignName: ""', () => {
-  for (const campaignName of [undefined, null, '', '   ', '\r\n']) {
-    const { ctx, fake } = setup();
-    const input = { ...VALID_INPUT };
-    if (campaignName !== undefined) {
-      input.campaignName = campaignName;
-    }
-
-    const saved = plain(ctx.saveConfig_(fake.deps, input));
-
-    assert.equal(saved.campaignName, '', JSON.stringify(campaignName));
-    assert.equal(fake.calls.configWrites[0].campaignName, '');
-    assert.equal(plain(ctx.getPanelState_(fake.deps)).current.campaignName, '');
-  }
-});
-
-test('AC-51 / D-32: getPanelState_ no ofrece "Registro Mail Merge" y saveConfig_ la rechaza', () => {
+test('AC-51 / D-32: getPanelState_ no ofrece "Registro Mail Merge" y validateCampaign_ la rechaza', () => {
   const { ctx, fake } = setup();
 
   const names = plain(ctx.getPanelState_(fake.deps)).sheets.map((sheet) => sheet.name);
   assert.equal(names.includes('Registro Mail Merge'), false);
 
-  assert.throws(() => ctx.saveConfig_(fake.deps, { ...VALID_INPUT, sheetId: String(LOG_SHEET_ID) }), /registro/i);
+  const view = ctx.validateCampaign_(fake.deps, { ...VALID_INPUT, sheetId: String(LOG_SHEET_ID) });
+  assert.equal(view.configValid, false);
+  assert.match(view.globalErrors.join(' '), /registro/i);
   assert.equal(fake.calls.configWrites.length, 0);
 });
 
-test('AC-51 / D-32: preparar columnas, la prueba y el envío dejan intacta la pestaña "Registro Mail Merge"', () => {
-  const fixture = createLegacyFixture();
+test('AC-51 / D-32: la validación, la prueba y el envío dejan intacta la pestaña "Registro Mail Merge"', () => {
+  const fixture = createCampaignFixture();
   const log = sheetById(fixture, LOG_SHEET_ID);
   log.values.push(['2026-10-01 09:00', 'camp0001', 'Recipients', '5', 'delta@example.test', 'Email Sent', 'Aceptado por Gmail']);
   log.hiddenByUser.push(false);
@@ -438,13 +413,12 @@ test('AC-51 / D-32: preparar columnas, la prueba y el envío dejan intacta la pe
   const before = JSON.parse(JSON.stringify(log));
   const { ctx, fake } = setup({}, fixture);
 
-  const validation = plain(ctx.validateCampaign());
-  assert.equal(validation.setup.needed, true);
-  assert.equal(plain(ctx.applyColumnSetup(validation.setup.headerKey)).ok, true);
-  const trial = plain(ctx.prepareTestSend(2));
+  const validation = plain(ctx.validateCampaign(VALID_INPUT));
+  assert.equal(validation.ok, true);
+  const trial = plain(ctx.prepareTestSend(2, VALID_INPUT));
   assert.equal(trial.ok, true, JSON.stringify(trial.errors));
   assert.equal(plain(ctx.executeTestSend(trial.token)).ok, true);
-  const prep = plain(ctx.prepareSendPending());
+  const prep = plain(ctx.prepareSendPending(VALID_INPUT));
   assert.equal(prep.ok, true, JSON.stringify(prep.errors));
   const result = plain(ctx.executeSendPending(prep.token, true, true));
   assert.equal(result.ok, true, JSON.stringify(result));
@@ -462,13 +436,12 @@ test('D-44: el resultado de cada función pública …_ es igual a su ida y vuel
   const results = {};
 
   results.getPanelState_ = ctx.getPanelState_(fake.deps);
-  results.saveConfig_ = ctx.saveConfig_(fake.deps, { ...VALID_INPUT, campaignName: 'Aviso' });
-  results.validateCampaign_ = ctx.validateCampaign_(fake.deps);
-  results.prepareTestSendRejected = ctx.prepareTestSend_(fake.deps, 99);
-  const trial = ctx.prepareTestSend_(fake.deps, 2);
+  results.validateCampaign_ = ctx.validateCampaign_(fake.deps, VALID_INPUT);
+  results.prepareTestSendRejected = ctx.prepareTestSend_(fake.deps, 99, VALID_INPUT);
+  const trial = ctx.prepareTestSend_(fake.deps, 2, VALID_INPUT);
   results.prepareTestSend_ = trial;
   results.executeTestSend_ = ctx.executeTestSend_(fake.deps, trial.token);
-  const prep = ctx.prepareSendPending_(fake.deps);
+  const prep = ctx.prepareSendPending_(fake.deps, VALID_INPUT);
   results.prepareSendPending_ = prep;
   results.getSendProgressMissing = ctx.getSendProgress_(fake.deps, prep.token);
   results.executeSendPending_ = ctx.executeSendPending_(fake.deps, prep.token, undefined, true);
@@ -476,9 +449,6 @@ test('D-44: el resultado de cada función pública …_ es igual a su ida y vuel
   results.getSendProgress_ = ctx.getSendProgress_(fake.deps, prep.token);
   results.cancelConfirmation = ctx.cancelConfirmation(prep.token);
 
-  const legacy = setup({}, createLegacyFixture());
-  const key = plain(legacy.ctx.validateCampaign_(legacy.fake.deps)).setup.headerKey;
-  results.applyColumnSetup = legacy.ctx.applyColumnSetup(key);
 
   assert.equal(results.prepareTestSend_.ok, true);
   assert.equal(results.executeSendPending_.ok, true);
@@ -507,7 +477,7 @@ test('D-44: getPanelState_ devuelve las fechas de los borradores como texto, tam
 test('envoltorios: prepareSendPending() + executeSendPending(token) envían los tres correos y getSendProgress lo informa', () => {
   const { ctx, fake } = setup();
 
-  const prep = plain(ctx.prepareSendPending());
+  const prep = plain(ctx.prepareSendPending(VALID_INPUT));
   assert.equal(prep.ok, true, JSON.stringify(prep.errors));
   assert.equal(prep.view.count, 3);
   assert.equal(fake.calls.sent.length, 0);
@@ -534,7 +504,7 @@ test('envoltorios: prepareSendPending() + executeSendPending(token) envían los 
 test('envoltorios: executeSendPending con un token de prueba se rechaza sin enviar', () => {
   const { ctx, fake } = setup();
 
-  const trial = plain(ctx.prepareTestSend('2'));
+  const trial = plain(ctx.prepareTestSend('2', VALID_INPUT));
   assert.equal(trial.ok, true, JSON.stringify(trial.errors));
   const result = plain(ctx.executeSendPending(trial.token));
 
@@ -547,7 +517,7 @@ test('envoltorios: executeSendPending con un token de prueba se rechaza sin envi
 test('envoltorios: cancelConfirmation(token) borra la confirmación y un execute posterior se rechaza', () => {
   const { ctx, fixture, fake } = setup();
 
-  const prep = plain(ctx.prepareSendPending());
+  const prep = plain(ctx.prepareSendPending(VALID_INPUT));
   assert.ok(Object.prototype.hasOwnProperty.call(fixture.cache, CONF_PREFIX + prep.token));
 
   assert.deepEqual(plain(ctx.cancelConfirmation(prep.token)), { ok: true });
@@ -560,24 +530,12 @@ test('envoltorios: cancelConfirmation(token) borra la confirmación y un execute
   assert.equal(fake.calls.cellWrites.length, 0);
 });
 
-test('envoltorios: applyColumnSetup(headerKey) sobre la hoja V1 deja los encabezados V2', () => {
-  const fixture = createLegacyFixture();
-  const { ctx, fake } = setup({}, fixture);
 
-  const key = plain(ctx.validateCampaign()).setup.headerKey;
-  const result = plain(ctx.applyColumnSetup(key));
-
-  assert.equal(result.ok, true, JSON.stringify(result.errors));
-  assert.deepEqual(sheetById(fixture, CAMPAIGN_SHEET_ID).values[0], V2_HEADERS);
-  assert.equal(fake.calls.sent.length, 0);
-  assert.equal(fake.calls.cellWrites.length, 0);
-  assert.equal(plain(ctx.validateCampaign()).ok, true);
-});
 
 test('envoltorios: prepareTestSend("2") + executeTestSend(token) envían un correo a la cuenta propia', () => {
   const { ctx, fake } = setup();
 
-  const trial = plain(ctx.prepareTestSend('2'));
+  const trial = plain(ctx.prepareTestSend('2', VALID_INPUT));
   assert.equal(trial.ok, true, JSON.stringify(trial.errors));
   assert.equal(trial.view.to, USER_EMAIL);
   const result = plain(ctx.executeTestSend(trial.token));
@@ -594,20 +552,20 @@ test('D-47: executeSendPending pasa el consentimiento sin alterarlo (solo true v
   const { ctx, fake } = setup();
   fake.setCell(2, 'Detalle', 'nota previa');
 
-  const first = plain(ctx.prepareSendPending());
+  const first = plain(ctx.prepareSendPending(VALID_INPUT));
   assert.equal(first.view.consentRequired, true);
   const rejected = plain(ctx.executeSendPending(first.token, undefined, true));
   assert.equal(rejected.ok, false);
   assert.equal(rejected.stoppedReason, CONSENT_MESSAGE);
 
-  const second = plain(ctx.prepareSendPending());
+  const second = plain(ctx.prepareSendPending(VALID_INPUT));
   const coerced = plain(ctx.executeSendPending(second.token, 'true', true));
   assert.equal(coerced.ok, false);
   assert.equal(coerced.stoppedReason, CONSENT_MESSAGE);
   assert.equal(fake.calls.sent.length, 0);
   assert.equal(fake.calls.cellWrites.length, 0);
 
-  const third = plain(ctx.prepareSendPending());
+  const third = plain(ctx.prepareSendPending(VALID_INPUT));
   const result = plain(ctx.executeSendPending(third.token, true, true));
   assert.equal(result.ok, true, JSON.stringify(result));
   assert.deepEqual(
@@ -618,30 +576,28 @@ test('D-47: executeSendPending pasa el consentimiento sin alterarlo (solo true v
 
 test('D-47: executeTestSend pasa el consentimiento sin alterarlo (solo true vale)', () => {
   const { ctx, fake } = setup();
-  fake.setCell(2, 'Campaña', 'campaña anterior');
+  fake.setCell(2, 'Detalle', 'detalle anterior');
 
-  const first = plain(ctx.prepareTestSend(2));
+  const first = plain(ctx.prepareTestSend(2, VALID_INPUT));
   assert.equal(first.view.consentRequired, true);
   const rejected = plain(ctx.executeTestSend(first.token));
   assert.equal(rejected.ok, false);
   assert.equal(rejected.stoppedReason, CONSENT_MESSAGE);
   assert.equal(fake.calls.sent.length, 0);
 
-  const second = plain(ctx.prepareTestSend(2));
+  const second = plain(ctx.prepareTestSend(2, VALID_INPUT));
   const result = plain(ctx.executeTestSend(second.token, true));
   assert.equal(result.ok, true, JSON.stringify(result));
   assert.equal(fake.calls.sent.length, 1);
   assert.equal(fake.calls.sent[0].to, USER_EMAIL);
 });
 
-test('envoltorios: getPanelState() y saveConfig(input) usan createServices_()', () => {
+test('envoltorios: getPanelState() y validateCampaign(input) usan createServices_()', () => {
   const { ctx, fake } = setup();
-
-  const saved = plain(ctx.saveConfig({ ...VALID_INPUT, campaignName: 'Aviso' }));
-
-  assert.equal(saved.campaignName, 'Aviso');
+  const result = plain(ctx.validateCampaign(VALID_INPUT));
+  assert.equal(result.configValid, true);
   assert.equal(fake.calls.configWrites.length, 1);
-  assert.equal(plain(ctx.getPanelState()).current.campaignName, 'Aviso');
+  assert.equal(plain(ctx.getPanelState()).current.sheetId, 101);
 });
 
 test('AC-58: no existe ningún botón de envío fuera de la sección del paso', () => {
@@ -666,4 +622,26 @@ test('AC-58: no existe ningún botón de envío fuera de la sección del paso', 
   };
   assert.ok(at('id="step-4-body"') < at('id="execute-send"') && at('id="execute-send"') < at('id="progress-section"'));
   assert.ok(at('id="step-3-body"') < at('id="execute-test"') && at('id="execute-test"') < at('id="section-send"'));
+});
+
+
+test('D-43: otro panel no puede preparar una confirmación con preferencias distintas', () => {
+  const { ctx, fake } = setup();
+  assert.equal(ctx.validateCampaign(VALID_INPUT).configValid, true);
+  const changed = { ...VALID_INPUT, replyTo: 'otro@example.test' };
+  assert.equal(ctx.validateCampaign(changed).configValid, true);
+  for (const result of [
+    ctx.prepareSendPending(VALID_INPUT),
+    ctx.prepareTestSend(2, VALID_INPUT),
+    ctx.prepareSendPending(),
+    ctx.prepareTestSend(2),
+  ]) {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join(' '), /Volvé a validar/);
+    assert.equal(result.token, '');
+  }
+  assert.equal(fake.calls.cachePuts.length, 0);
+  assert.equal(fake.calls.sent.length, 0);
+  assert.equal(fake.calls.cellWrites.length, 0);
+  assert.equal(ctx.prepareSendPending(changed).ok, true);
 });

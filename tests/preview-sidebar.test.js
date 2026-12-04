@@ -46,13 +46,10 @@ test('D-59: preflight bloqueado no permite preparar ni simular envíos', () => {
   }
 });
 
-test('D-59: encabezados heredados bloquean la preparación hasta aplicar el plan de columnas', () => {
+test('D-59: el diagnóstico bloqueado no permite preparar envíos', () => {
   const invoke = loadPreview('setup');
   assert.equal(invoke('validateCampaign').ok, false);
   assert.equal(invoke('prepareSendPending').ok, false);
-  assert.equal(invoke('applyColumnSetup', 'clave-ficticia').ok, true);
-  assert.equal(invoke('validateCampaign').ok, true);
-  assert.equal(invoke('prepareSendPending').ok, true);
 });
 
 test('D-59: vista previa elegible conserva la confirmación con token ficticio', () => {

@@ -130,3 +130,12 @@ If a question cannot be answered with provided sources, implement the safe defau
 | D-65 | Retirar `PROMPT_CLAUDE_CODE.md`, conservar los requisitos, aceptación y auditorías históricas; eliminar rutas personales de los archivos versionados | APROBADA (2026-11-15) | Evitar instrucciones de arranque obsoletas y asegurar que la instalación sea reproducible |
 | D-66 | La consola muestra seis contadores en grilla de dos columnas a 300 px; no cambian IDs ni valores | APROBADA (2026-11-15) | Evitar cortes de palabras y mejorar la legibilidad sin cambiar el contrato de envío |
 | D-67 | La vista previa local devuelve un rechazo simulado al intentar confirmar con errores globales, antes de preparar columnas o sin configuración | APROBADA (2026-11-15) | No demostrar una experiencia ficticia de envío que el servidor real rechaza |
+
+
+## Simplificación del flujo operativo (2026-12-03)
+
+Aprobada por el responsable. Plan: [2026-12-03_simplify-operator-workflow.md](../plans/2026-12-03_simplify-operator-workflow.md).
+
+- La pestaña identifica la campaña. Se elimina el nombre manual y `Campaña` como columna gestionada; una columna existente permanece intacta y es una variable libre. Se conserva únicamente un ID técnico por confirmación. Reemplaza D-39 y ajusta D-31, D-36, D-37, D-43, D-47 y D-48.
+- La adaptación de encabezados queda fuera del producto. La validación informa columnas presentes y faltantes (fijas y referenciadas por el borrador) y rechaza encabezados heredados; nunca escribe encabezados. Reemplaza D-33 y D-34 y ajusta D-35. La resolución de hojas antiguas corresponde al operador, conservando estados históricos.
+- `Validar` guarda las preferencias válidas y realiza el preflight en una única acción explícita; la hoja sigue siendo de solo lectura durante esa operación. Se eliminan las fases de guardado y preparación; cambiar configuración invalida diagnóstico y confirmaciones del panel. Ajusta D-08, D-56 y D-58. No se reducen las garantías del motor de confirmación y envío.

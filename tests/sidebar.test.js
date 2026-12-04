@@ -24,7 +24,7 @@ function panelState() {
     ],
     drafts: [{ id: 'draft-1', subject: 'Hola {{First Name}}', date: '2026-11-09T10:00:00.000Z' }],
     senders: [USER, 'alias@example.test'],
-    current: { sheetId: 202, draftId: 'draft-1', from: 'alias@example.test', replyTo: 'respuestas@example.test', campaignName: 'Otoño 2026' },
+    current: { sheetId: 202, draftId: 'draft-1', from: 'alias@example.test', replyTo: 'respuestas@example.test' },
   };
 }
 
@@ -81,9 +81,9 @@ function testView(overrides = {}) {
   };
 }
 
-const CONSENT_ROWS = [{ rowNumber: 3, columns: ['Campaña'] }];
+const CONSENT_ROWS = [{ rowNumber: 3, columns: ['Detalle'] }];
 const CONSENT_TEXT =
-  'Acepto que se reemplacen los valores existentes de Fecha, Campaña o Detalle en 1 fila: fila 3 (Campaña)';
+  'Acepto reemplazar los valores existentes de Fecha o Detalle en 1 fila: fila 3 (Detalle)';
 
 function counts(overrides = {}) {
   return { total: 3, processed: 0, sent: 0, skipped: 0, review: 0, pending: 3, ...overrides };
@@ -101,7 +101,7 @@ function sendResult(overrides = {}) {
       { rowNumber: 4, recipient: 'gamma@example.test', result: 'Email Sent', detail: 'Aceptado por Gmail' },
     ],
     stoppedReason: '',
-    summaryLines: ['Campaña: Otoño 2026', '2 correos aceptados por Gmail', 'Filas procesadas: 3 de 3'],
+    summaryLines: [ '2 correos aceptados por Gmail', 'Filas procesadas: 3 de 3'],
     ...overrides,
   };
 }
@@ -112,8 +112,15 @@ function loaded() {
   return dom;
 }
 
-function preparedSend(view = sendView(), token = TOKEN) {
+function ready() {
   const dom = loaded();
+  dom.click('validate');
+  dom.resolve(dom.lastCall('validateCampaign'), validationView({ counts: { valid: 2, invalid: 0, excluded: 1 }, invalidRows: [] }));
+  return dom;
+}
+
+function preparedSend(view = sendView(), token = TOKEN) {
+  const dom = ready();
   dom.click('review-send');
   dom.resolve(dom.lastCall('prepareSendPending'), { ok: true, errors: [], token, view });
   dom.setChecked('send-filter-ack', true);
@@ -121,7 +128,7 @@ function preparedSend(view = sendView(), token = TOKEN) {
 }
 
 function preparedTest(view = testView(), token = TEST_TOKEN) {
-  const dom = loaded();
+  const dom = ready();
   dom.setValue('test-row', '2');
   dom.click('review-test');
   dom.resolve(dom.lastCall('prepareTestSend'), { ok: true, errors: [], token, view });
@@ -145,7 +152,7 @@ test('AC-52: al cargar solo llama a getPanelState, sin temporizadores', () => {
   assert.equal(typeof dom.MailMergePanel, 'object');
 });
 
-test('AC-52: getPanelState llena los selects con new Option y el nombre de campaña con current.campaignName', () => {
+test('AC-52: getPanelState llena los selects con new Option ', () => {
   const dom = loaded();
 
   assert.deepEqual(optionsOf(dom, 'sheet').slice(1), [
@@ -161,10 +168,9 @@ test('AC-52: getPanelState llena los selects con new Option y el nombre de campa
   ]);
   assert.equal(dom.byId('from').value, 'alias@example.test');
   assert.equal(dom.byId('reply-to').value, 'respuestas@example.test');
-  assert.equal(dom.byId('campaign-name').value, 'Otoño 2026');
   assert.ok(dom.childrenOf('sheet').every((option) => option.tagName === 'OPTION'));
   assert.equal(dom.created.length, 0, 'las opciones se crean con new Option, no con createElement');
-  assert.equal(dom.byId('save').disabled, false);
+  assert.equal(dom.byId('validate').disabled, false);
 });
 
 test('AC-52: un fallo de getPanelState se muestra como mensaje', () => {
@@ -174,42 +180,34 @@ test('AC-52: un fallo de getPanelState se muestra como mensaje', () => {
   assert.match(dom.text('config-message'), /Sin acceso a la hoja/);
 });
 
-test('AC-52 / D-39: Guardar llama a saveConfig con sheetId, draftId, from, replyTo y campaignName', () => {
+test('Validar envía solo los cuatro campos de configuración y evita llamadas concurrentes', () => {
   const dom = loaded();
   dom.setValue('sheet', '101');
   dom.setValue('reply-to', '  ');
-  dom.setValue('campaign-name', '  Primavera  ');
-
-  dom.click('save');
-
-  const call = dom.lastCall('saveConfig');
-  assert.deepEqual(call.args, [
-    { sheetId: '101', draftId: 'draft-1', from: 'alias@example.test', replyTo: '', campaignName: 'Primavera' },
-  ]);
-  assert.equal(dom.byId('save').disabled, true, 'una operación por vez');
-  dom.resolve(call, { sheetId: 101, draftId: 'draft-1', from: 'alias@example.test', replyTo: '', campaignName: 'Primavera' });
-  assert.equal(dom.byId('save').disabled, false);
-  assert.match(dom.text('config-message'), /guardada/);
+  dom.click('validate');
+  const call = dom.lastCall('validateCampaign');
+  assert.deepEqual(call.args, [{ sheetId: '101', draftId: 'draft-1', from: 'alias@example.test', replyTo: '' }]);
+  assert.equal(dom.byId('validate').disabled, true);
+  dom.resolve(call, validationView());
+  assert.equal(dom.byId('validate').disabled, false);
 });
 
-test('AC-52: Guardar sin pestaña elegida no llama al servidor; un error de saveConfig se muestra', () => {
+test('Validar sin pestaña no llama al servidor y los fallos permiten volver a intentar', () => {
   const dom = loaded();
   dom.setValue('sheet', '');
-  dom.click('save');
-  assert.equal(dom.callsTo('saveConfig').length, 0);
-  assert.match(dom.text('config-message'), /Elegí/);
-
+  dom.click('validate');
+  assert.equal(dom.callsTo('validateCampaign').length, 0);
   dom.setValue('sheet', '101');
-  dom.click('save');
-  dom.fail(dom.lastCall('saveConfig'), new Error('El nombre de campaña no puede superar 80 caracteres.'));
-  assert.match(dom.text('config-message'), /80 caracteres/);
-  assert.equal(dom.byId('save').disabled, false);
+  dom.click('validate');
+  dom.fail(dom.lastCall('validateCampaign'), new Error('Sin acceso'));
+  assert.match(dom.text('config-message'), /Sin acceso/);
+  assert.equal(dom.byId('validate').disabled, false);
 });
 
 // --- Envío: confirmación y ejecución -------------------------------------------
 
 test('AC-52: "Enviar N correos" deshabilitado hasta un prepareSendPending exitoso; luego muestra N', () => {
-  const dom = loaded();
+  const dom = ready();
   assert.equal(dom.byId('execute-send').disabled, true);
   assert.equal(dom.isVisible('send-confirmation'), false);
   assert.equal(dom.click('execute-send'), false);
@@ -218,7 +216,7 @@ test('AC-52: "Enviar N correos" deshabilitado hasta un prepareSendPending exitos
 
   dom.click('review-send');
   const prepare = dom.lastCall('prepareSendPending');
-  assert.deepEqual(prepare.args, []);
+  assert.deepEqual(prepare.args, [{ sheetId: '202', draftId: 'draft-1', from: 'alias@example.test', replyTo: 'respuestas@example.test' }]);
   assert.equal(dom.byId('review-send').disabled, true);
   dom.resolve(prepare, { ok: false, errors: ['No hay correos para enviar'], token: '', view: null });
   assert.equal(dom.byId('execute-send').disabled, true);
@@ -244,7 +242,7 @@ test('D-42: la confirmación de envío lista cada fila con destinatario y adjunt
   assert.ok(text.includes('Fila 3 → beta@example.test'));
   assert.ok(text.includes('Fila 4 → gamma@example.test: c.pdf, d.pdf'));
   assert.ok(text.includes('condiciones.pdf'));
-  assert.ok(text.includes('Otoño 2026'));
+  assert.ok(!text.includes('Otoño 2026'));
 });
 
 test('AC-52 / D-45: el clic llama a executeSendPending con exactamente el token recibido, una sola vez', () => {
@@ -464,7 +462,7 @@ test('AC-54 / D-47: con consentRequired la casilla aparece sin marcar y habilita
   assert.equal(dom.isVisible('send-consent-box'), true);
   assert.equal(dom.byId('send-consent').checked, false);
   assert.equal(dom.text('send-consent-text'), CONSENT_TEXT);
-  assert.ok(dom.text('send-consent-rows').includes('fila 3 (Campaña)'));
+  assert.ok(dom.text('send-consent-rows').includes('fila 3 (Detalle)'));
   assert.equal(dom.byId('execute-send').disabled, true);
 
   dom.click('execute-send', { force: true });
@@ -515,7 +513,7 @@ test('AC-54 / D-47: en la prueba, la casilla también es obligatoria y executeTe
     testView({
       overwriteRows: [{ rowNumber: 2, columns: ['Fecha', 'Detalle'] }],
       consentRequired: true,
-      consentText: 'Acepto que se reemplacen los valores existentes de Fecha, Campaña o Detalle en 1 fila: fila 2 (Fecha, Detalle)',
+      consentText: 'Acepto reemplazar los valores existentes de Fecha o Detalle en 1 fila: fila 2 (Fecha, Detalle)',
     })
   );
 
@@ -542,7 +540,7 @@ test('AC-54 / D-47: en la prueba sin consentRequired no hay casilla y executeTes
 // --- Prueba -------------------------------------------------------------------
 
 test('AC-52: Revisar prueba con la fila 2 llama a prepareTestSend; Enviar prueba llama una sola vez a executeTestSend', () => {
-  const dom = loaded();
+  const dom = ready();
   assert.equal(dom.byId('execute-test').disabled, true);
 
   dom.setValue('test-row', '');
@@ -552,7 +550,7 @@ test('AC-52: Revisar prueba con la fila 2 llama a prepareTestSend; Enviar prueba
 
   dom.setValue('test-row', ' 2 ');
   dom.click('review-test');
-  assert.deepEqual(dom.lastCall('prepareTestSend').args, ['2']);
+  assert.deepEqual(dom.lastCall('prepareTestSend').args, ['2', { sheetId: '202', draftId: 'draft-1', from: 'alias@example.test', replyTo: 'respuestas@example.test' }]);
   dom.resolve(dom.lastCall('prepareTestSend'), { ok: true, errors: [], token: TEST_TOKEN, view: testView() });
 
   assert.equal(dom.isVisible('test-confirmation'), true);
@@ -611,7 +609,7 @@ test('AC-52: Cancelar la prueba llama a cancelConfirmation con su token', () => 
 });
 
 test('AC-52: un rechazo de prepareTestSend muestra el motivo sin confirmación', () => {
-  const dom = loaded();
+  const dom = ready();
   dom.setValue('test-row', '7');
   dom.click('review-test');
   dom.resolve(dom.lastCall('prepareTestSend'), {
@@ -632,7 +630,8 @@ function validationView(overrides = {}) {
   return {
     ok: true,
     globalErrors: [],
-    setup: null,
+    configValid: true,
+    structure: null,
     sheetName: 'Campaña otoño',
     subject: 'Hola {{First Name}}',
     from: USER,
@@ -656,7 +655,7 @@ function validationView(overrides = {}) {
 test('AC-52: Validar llama a validateCampaign y muestra filas válidas, inválidas y exclusiones', () => {
   const dom = loaded();
   dom.click('validate');
-  assert.deepEqual(dom.lastCall('validateCampaign').args, []);
+  assert.deepEqual(dom.lastCall('validateCampaign').args, [{ sheetId: '202', draftId: 'draft-1', from: 'alias@example.test', replyTo: 'respuestas@example.test' }]);
   assert.equal(dom.byId('validate').disabled, true);
   dom.resolve(dom.lastCall('validateCampaign'), validationView());
 
@@ -665,7 +664,6 @@ test('AC-52: Validar llama a validateCampaign y muestra filas válidas, inválid
   assert.ok(text.includes('Fila 5: Email Address inválido'));
   assert.ok(text.includes('resultado: Email Sent'));
   assert.ok(text.includes('95'));
-  assert.equal(dom.isVisible('setup-box'), false);
   assert.equal(dom.byId('validate').disabled, false);
 });
 
@@ -674,100 +672,32 @@ test('AC-54 / D-47: en la ValidationView, overwriteRows se muestra como aviso si
   dom.click('validate');
   dom.resolve(dom.lastCall('validateCampaign'), validationView({ overwriteRows: CONSENT_ROWS }));
 
-  assert.ok(dom.text('validation-result').includes('fila 3 (Campaña)'));
+  assert.ok(dom.text('validation-result').includes('fila 3 (Detalle)'));
   assert.equal(dom.created.includes('input'), false, 'la validación no crea casillas');
   assert.equal(dom.isVisible('send-consent-box'), false);
 });
 
-test('D-35: Validación con setup.needed muestra renombres, agregados y Preparar columnas; el clic aplica y vuelve a validar', () => {
+test('Diagnóstico de columnas faltantes bloquea el envío sin modificar la hoja', () => {
   const dom = loaded();
   dom.click('validate');
-  dom.resolve(
-    dom.lastCall('validateCampaign'),
-    validationView({
-      ok: false,
-      globalErrors: ['La pestaña tiene encabezados de la versión anterior; usá "Preparar columnas"'],
-      setup: {
-        needed: true,
-        headerKey: '["Email Address","Mail Merge Status","Scheduled Date"]',
-        renames: [
-          { column: 1, from: 'Mail Merge Status', to: 'Resultado' },
-          { column: 2, from: 'Scheduled Date', to: 'Fecha' },
-        ],
-        appends: [
-          { column: 3, name: 'Campaña' },
-          { column: 4, name: 'Detalle' },
-        ],
-        errors: [],
-        blockedRows: [],
-      },
-      counts: { valid: 0, invalid: 0, excluded: 0 },
-      excludedByReason: [],
-      rows: [],
-      invalidRows: [],
-    })
-  );
-
-  assert.equal(dom.isVisible('setup-box'), true);
-  const setupText = dom.text('setup-list');
-  assert.ok(setupText.includes('Mail Merge Status'));
-  assert.ok(setupText.includes('Resultado'));
-  assert.ok(setupText.includes('Scheduled Date'));
-  assert.ok(setupText.includes('Campaña'));
-  assert.ok(setupText.includes('Detalle'));
-  assert.ok(dom.text('validation-result').includes('encabezados de la versión anterior'));
-  assert.equal(dom.byId('apply-setup').disabled, false);
-
-  dom.click('apply-setup');
-  const apply = dom.lastCall('applyColumnSetup');
-  assert.deepEqual(apply.args, ['["Email Address","Mail Merge Status","Scheduled Date"]']);
-  assert.equal(dom.callsTo('validateCampaign').length, 1);
-  dom.resolve(apply, { ok: true, errors: [], applied: { renames: [{}, {}], appends: [{}, {}] } });
-  assert.equal(dom.callsTo('validateCampaign').length, 2);
-
-  dom.resolve(dom.lastCall('validateCampaign'), validationView());
-  assert.equal(dom.isVisible('setup-box'), false);
+  dom.resolve(dom.lastCall('validateCampaign'), validationView({
+    ok: false, globalErrors: ['Falta Detalle'],
+    structure: { required: [{ name: 'Detalle', status: 'missing' }], fields: [{ name: 'First Name', status: 'present' }], attachments: false }
+  }));
+  assert.match(dom.text('validation-lines'), /Detalle · Faltante/);
+  assert.match(dom.text('validation-lines'), /First Name · Presente/);
+  assert.equal(dom.byId('review-send').disabled, true);
+  assert.equal(dom.byId('review-test').disabled, true);
+  assert.equal(dom.calls.length, 2);
 });
 
-test('D-34: un plan con bloqueos lista los errores y no habilita Preparar columnas; un rechazo del servidor se muestra', () => {
-  const dom = loaded();
-  dom.click('validate');
-  dom.resolve(
-    dom.lastCall('validateCampaign'),
-    validationView({
-      ok: false,
-      globalErrors: ['Faltan columnas'],
-      setup: {
-        needed: true,
-        headerKey: '["Email Address","Mail Merge Status","Scheduled Date"]',
-        renames: [],
-        appends: [],
-        errors: ['La fila 4 tiene Scheduled Date con valor y el estado vacío'],
-        blockedRows: [4],
-      },
-    })
-  );
-  assert.ok(dom.text('setup-list').includes('La fila 4 tiene Scheduled Date'));
-  assert.equal(dom.byId('apply-setup').disabled, true);
-
-  const dom2 = loaded();
-  dom2.click('validate');
-  dom2.resolve(
-    dom2.lastCall('validateCampaign'),
-    validationView({
-      ok: false,
-      globalErrors: ['Faltan columnas'],
-      setup: { needed: true, headerKey: '["Email Address"]', renames: [], appends: [{ column: 1, name: 'Resultado' }], errors: [], blockedRows: [] },
-    })
-  );
-  dom2.click('apply-setup');
-  dom2.resolve(dom2.lastCall('applyColumnSetup'), {
-    ok: false,
-    errors: ['La fila de encabezados cambió; volvé a validar'],
-    applied: { renames: [], appends: [] },
-  });
-  assert.match(dom2.text('validation-message'), /La fila de encabezados cambió/);
-  assert.equal(dom2.callsTo('validateCampaign').length, 1);
+test('Cambiar la configuración invalida una confirmación anterior', () => {
+  const dom = preparedSend();
+  dom.setValue('sheet', '101');
+  assert.equal(dom.byId('execute-send').disabled, true);
+  assert.equal(dom.byId('review-send').disabled, true);
+  dom.click('execute-send', { force: true });
+  assert.equal(dom.callsTo('executeSendPending').length, 0);
 });
 
 // --- Datos del servidor como texto (D-44) --------------------------------------
@@ -784,7 +714,7 @@ test('D-44: un texto del servidor con marcado se muestra literal, sin crear elem
     ok: true,
     errors: [],
     token: TOKEN,
-    view: sendView({ warning: '<b>x</b>', campaign: '<script>z</script>' }),
+    view: sendView({ warning: '<b>x</b>', subject: '<script>z</script>' }),
   });
 
   assert.ok(dom.text('validation-result').includes('<b>x</b>'));
@@ -860,7 +790,7 @@ test('fake-dom: document y los elementos lanzan fuera del subconjunto permitido'
 
 
 test('P0-2: la casilla de filtros es obligatoria en cada nueva confirmación y no puede saltarse el bloqueo de UI', () => {
-  const dom = loaded();
+  const dom = ready();
   dom.click('review-send');
   dom.resolve(dom.lastCall('prepareSendPending'), { ok: true, errors: [], token: TOKEN, view: sendView() });
   assert.equal(dom.byId('send-filter-ack').checked, false);
@@ -871,4 +801,54 @@ test('P0-2: la casilla de filtros es obligatoria en cada nueva confirmación y n
   assert.equal(dom.byId('execute-send').disabled, false);
   dom.click('execute-send');
   assert.deepEqual(dom.lastCall('executeSendPending').args, [TOKEN, false, true]);
+});
+
+
+test('Validación muestra progreso indeterminado accesible hasta éxito o fallo, sin sondeo', () => {
+  const dom = loaded();
+  assert.equal(dom.isVisible('validation-progress'), false);
+  dom.click('validate');
+  assert.equal(dom.isVisible('validation-progress'), true);
+  assert.equal(dom.attribute('validation-progress', 'aria-label'), 'Validación en curso');
+  assert.equal(dom.attribute('validation-result', 'aria-busy'), 'true');
+  assert.equal(dom.text('step-2-chip'), 'Validando');
+  assert.equal(dom.text('config-message'), 'Validando…');
+  assert.equal(dom.byId('validate').disabled, true);
+  dom.click('validate', { force: true });
+  assert.equal(dom.callsTo('validateCampaign').length, 1);
+  assert.deepEqual(dom.pendingTimers(), []);
+  dom.resolve(dom.lastCall('validateCampaign'), validationView());
+  assert.equal(dom.isVisible('validation-progress'), false);
+  assert.equal(dom.attribute('validation-result', 'aria-busy'), 'false');
+  dom.click('validate');
+  assert.equal(dom.isVisible('validation-progress'), true);
+  dom.fail(dom.lastCall('validateCampaign'), new Error('Sin respuesta'));
+  assert.equal(dom.isVisible('validation-progress'), false);
+  assert.equal(dom.attribute('validation-result', 'aria-busy'), 'false');
+  assert.equal(dom.byId('validate').disabled, false);
+  assert.equal(dom.byId('review-send').disabled, true);
+  assert.match(dom.text('config-message'), /Sin respuesta/);
+});
+
+test('Un cambio de configuración durante la revisión descarta la respuesta tardía', () => {
+  const dom = ready();
+  dom.click('review-send');
+  const call = dom.lastCall('prepareSendPending');
+  dom.setValue('sheet', '101');
+  dom.resolve(call, { ok: true, errors: [], token: TOKEN, view: sendView() });
+  assert.equal(dom.isVisible('send-confirmation'), false);
+  assert.equal(dom.byId('execute-send').disabled, true);
+  dom.click('execute-send', { force: true });
+  assert.equal(dom.callsTo('executeSendPending').length, 0);
+});
+
+test('Una validación tardía no habilita una configuración modificada', () => {
+  const dom = loaded();
+  dom.click('validate');
+  dom.setValue('sheet', '101');
+  dom.resolve(dom.lastCall('validateCampaign'), validationView());
+  assert.equal(dom.isVisible('validation-progress'), false);
+  assert.equal(dom.byId('review-test').disabled, true);
+  assert.equal(dom.byId('review-send').disabled, true);
+  assert.match(dom.text('config-message'), /Volvé a validar/);
 });

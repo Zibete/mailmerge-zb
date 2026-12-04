@@ -215,28 +215,19 @@ test('AC-46 / D-39: nombre vacío → newCampaignId en la vista y el snapshot; d
   assert.notEqual(first.token, second.token);
 });
 
-test('AC-46 / D-39: con nombre de campaña se usa el nombre en la vista y el snapshot', () => {
-  const { ctx, fixture, fake } = setup();
-  fixture.config.campaignName = 'Aviso noviembre';
-
-  const result = ctx.prepareConfirmation_(fake.deps, 'send');
-
-  assert.equal(result.view.campaign, 'Aviso noviembre');
-  const snapshot = storedSnapshot(fake, result.token);
-  assert.equal(snapshot.campaign, 'Aviso noviembre');
-  assert.equal(snapshot.config.campaignName, 'Aviso noviembre');
+test('Una confirmación anterior con nombre de campaña queda invalidada', () => {
+  const { ctx, fake } = setup();
+  const prepared = ctx.prepareConfirmation_(fake.deps, 'send');
+  const snapshot = storedSnapshot(fake, prepared.token);
+  snapshot.config.campaignName = 'Anterior';
+  fake.fixture.cache[CONF_PREFIX + prepared.token] = JSON.stringify(snapshot);
+  const result = ctx.executeSendPending_(fake.deps, prepared.token, true, true);
+  assert.equal(result.ok, false);
+  assert.equal(fake.calls.sent.length, 0);
+  assert.equal(fake.calls.cellWrites.length, 0);
 });
 
-test('AC-46: una configuración V1 sin campaignName se prepara con un ID generado', () => {
-  const { ctx, fixture, fake } = setup();
-  delete fixture.config.campaignName;
 
-  const result = ctx.prepareConfirmation_(fake.deps, 'send');
-
-  assert.equal(result.ok, true);
-  assert.equal(result.view.campaign, 'camp0001');
-  assert.equal(storedSnapshot(fake, result.token).config.campaignName, '');
-});
 
 const TEST_REJECTIONS = [
   [
@@ -547,24 +538,24 @@ test('isValidToken_ acepta solo UUID', () => {
   }
 });
 
-test('AC-54 / D-47: un Campaña existente aparece en overwriteRows con consentimiento, en send y en test, sin el valor', () => {
+test('AC-54 / D-47: un Detalle existente aparece en overwriteRows con consentimiento, en send y en test, sin el valor', () => {
   const consentText =
-    'Acepto que se reemplacen los valores existentes de Fecha, Campaña o Detalle en 1 fila: fila 3 (Campaña)';
+    'Acepto reemplazar los valores existentes de Fecha o Detalle en 1 fila: fila 3 (Detalle)';
   for (const [kind, rowNumber] of [
     ['send', undefined],
     ['test', 3],
   ]) {
     const { ctx, fake } = setup();
-    fake.setCell(3, 'Campaña', 'Anterior');
+    fake.setCell(3, 'Detalle', 'Anterior');
 
     const result = ctx.prepareConfirmation_(fake.deps, kind, rowNumber);
 
     assert.equal(result.ok, true, kind);
-    assert.deepEqual(plain(result.view.overwriteRows), [{ rowNumber: 3, columns: ['Campaña'] }]);
+    assert.deepEqual(plain(result.view.overwriteRows), [{ rowNumber: 3, columns: ['Detalle'] }]);
     assert.equal(result.view.consentRequired, true);
     assert.equal(result.view.consentText, consentText);
     const raw = fake.fixture.cache[CONF_PREFIX + result.token];
-    assert.deepEqual(JSON.parse(raw).overwriteRows, [{ rowNumber: 3, columns: ['Campaña'] }]);
+    assert.deepEqual(JSON.parse(raw).overwriteRows, [{ rowNumber: 3, columns: ['Detalle'] }]);
     assert.equal(raw.includes('Anterior'), false);
     assert.equal(JSON.stringify(plain(result.view)).includes('Anterior'), false);
   }
@@ -572,7 +563,7 @@ test('AC-54 / D-47: un Campaña existente aparece en overwriteRows con consentim
 
 test('AC-54 / D-47: la prueba sobre una fila sin metadatos no pide consentimiento', () => {
   const { ctx, fake } = setup();
-  fake.setCell(3, 'Campaña', 'Anterior');
+  fake.setCell(3, 'Detalle', 'Anterior');
 
   const result = ctx.prepareConfirmation_(fake.deps, 'test', 2);
 

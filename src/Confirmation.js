@@ -120,12 +120,15 @@ function confirmationWarning_(kind, count, to, rowNumber) {
  * `ConfirmationView` (D-26, D-27, D-39, D-41, D-47, D-48). Nunca escribe la
  * hoja, nunca envía ni toma el lock; al rechazar no toca la caché.
  */
-function prepareConfirmation_(deps, kind, rowNumber) {
+function prepareConfirmation_(deps, kind, rowNumber, expectedConfig) {
   if (CONFIRMATION_KINDS_.indexOf(kind) === -1) {
     return confirmationRejected_([CONFIRMATION_TEXT_.UNKNOWN_KIND]);
   }
 
   const config = deps.props.getConfig();
+  if (expectedConfig !== undefined && !sameConfirmedConfig_(config, expectedConfig)) {
+    return confirmationRejected_(['La configuración cambió en otro panel. Volvé a validar.']);
+  }
   const report = buildPreflight_(deps, config);
   if (report.globalErrors.length > 0) {
     return confirmationRejected_(report.globalErrors);
@@ -169,7 +172,7 @@ function prepareConfirmation_(deps, kind, rowNumber) {
   const columns = report.headers.columns;
   const userEmail = String(deps.session.userEmail() || '');
   const testTo = kind === 'test' ? userEmail : '';
-  const campaign = String(config.campaignName || '') || String(deps.ids.newCampaignId());
+  const campaign = String(deps.ids.newCampaignId());
   const token = String(deps.ids.newToken());
   const createdAt = deps.clock.now();
   const expiresAt = createdAt + LIMITS.CONFIRM_TTL_MS;
@@ -186,7 +189,6 @@ function prepareConfirmation_(deps, kind, rowNumber) {
       draftId: String(config.draftId || ''),
       from: String(config.from || ''),
       replyTo: String(config.replyTo || ''),
-      campaignName: String(config.campaignName || ''),
     },
     campaign: campaign,
     templateDigest: deps.crypto.sha256Hex(report.templateKey),
@@ -262,7 +264,7 @@ function isValidConfirmationSnapshot_(snapshot) {
     typeof config.draftId !== 'string' ||
     typeof config.from !== 'string' ||
     typeof config.replyTo !== 'string' ||
-    typeof config.campaignName !== 'string' ||
+    Object.prototype.hasOwnProperty.call(config, 'campaignName') ||
     !isNonEmptyString_(snapshot.campaign) ||
     typeof snapshot.templateDigest !== 'string' ||
     !CONFIRMATION_DIGEST_PATTERN_.test(snapshot.templateDigest) ||
@@ -293,7 +295,7 @@ function isValidConfirmationSnapshot_(snapshot) {
     rowNumbers.push(row[0]);
   }
 
-  const managed = [HEADERS.DATE, HEADERS.CAMPAIGN, HEADERS.DETAIL];
+  const managed = [HEADERS.DATE, HEADERS.DETAIL];
   for (let j = 0; j < snapshot.overwriteRows.length; j++) {
     const entry = snapshot.overwriteRows[j];
     if (

@@ -2,7 +2,7 @@
  * Validación previa de la campaña (R-07, AC-27): lee la configuración, la
  * pestaña, el borrador, la cuenta y los adjuntos, y arma un informe. Es de
  * solo lectura: nunca llama a `gmail.send` ni escribe en la hoja
- * (`writeCells`, `writeHeaderCells`). También arma las vistas estructuradas
+ * (`writeCells`). También arma las vistas estructuradas
  * para la sidebar (`buildValidationView_`), en JSON plano y con los textos
  * saneados (D-42, D-44).
  */
@@ -89,7 +89,17 @@ function validateTemplate_(template, headers) {
   inline.errors.forEach(function (error) {
     errors.push(error);
   });
-  return { errors: errors, inlineCids: Object.keys(inline.inlineImages).sort() };
+  return {
+    errors: errors,
+    inlineCids: Object.keys(inline.inlineImages).sort(),
+    fields: names.map(function (name) {
+      return {
+        name: name,
+        status: MANAGED_HEADERS.indexOf(name) !== -1 ? 'reserved' :
+          Object.prototype.hasOwnProperty.call(known, name) ? 'present' : 'missing',
+      };
+    }),
+  };
 }
 
 // Valida el remitente, la cuenta y el Reply-To (D-05, D-22, AC-14).
@@ -188,13 +198,11 @@ function isCompleteConfig_(config) {
 /**
  * Validación previa de solo lectura de la campaña configurada.
  *
- * Devuelve `{ ok, globalErrors, setup, sheet, template, templateData, from,
+ * Devuelve `{ ok, globalErrors, configValid, sheet, template, templateData, from,
  * replyTo, headers, templateKey, valid, invalid, excluded, quotaRemaining }`.
  * `ok` es `true` si no hay errores globales; con errores globales
  * (configuración, pestaña, encabezados, plantilla, cuenta, remitente) `valid`
- * queda vacío y no se revisan las filas. `setup` es el plan de "Preparar
- * columnas" (`planColumnSetup_`) cuando la pestaña tiene encabezados heredados
- * o le falta alguna columna gestionada (D-35), y `null` en otro caso.
+ * queda vacío y no se revisan las filas.
  * `templateData` es la plantilla tal como la devolvió `getTemplate` y es la
  * única que se usa para armar mensajes.
  */
@@ -202,7 +210,8 @@ function buildPreflight_(deps, config) {
   const report = {
     ok: false,
     globalErrors: [],
-    setup: null,
+    configValid: false,
+    templateFields: null,
     sheet: { id: config && config.sheetId !== undefined ? config.sheetId : null, name: '' },
     template: { id: config && config.draftId ? config.draftId : '', subject: '' },
     templateData: null,
@@ -224,7 +233,7 @@ function buildPreflight_(deps, config) {
 
   if (!isCompleteConfig_(config)) {
     report.globalErrors.push(
-      'La configuración de la campaña está incompleta; completala en la sección "Campaña" del panel'
+      'Seleccioná una pestaña, un borrador y un remitente.'
     );
     return report;
   }
@@ -235,18 +244,16 @@ function buildPreflight_(deps, config) {
   } catch (e) {
     report.globalErrors.push('La pestaña configurada ya no existe; volvé a configurar la campaña');
   }
+  if (sheet && sheet.name === LEGACY_LOG_SHEET_NAME) {
+    report.globalErrors.push('Elegí otra pestaña; el registro histórico no se utiliza para enviar.');
+    sheet = null;
+  }
   if (sheet) {
     report.sheet = { id: sheet.id, name: sheet.name };
     report.headers = mapHeaders_(sheet.values[0] || []);
     report.headers.errors.forEach(function (error) {
       report.globalErrors.push(error);
     });
-    if (!report.headers.ok) {
-      const setupPlan = planColumnSetup_(sheet);
-      if (setupPlan.needed) {
-        report.setup = setupPlan;
-      }
-    }
   }
 
   try {
@@ -259,17 +266,20 @@ function buildPreflight_(deps, config) {
   }
 
   let inlineCids = [];
-  if (report.templateData && report.headers && report.headers.ok) {
+  if (report.templateData && report.headers) {
     const templateCheck = validateTemplate_(report.templateData, report.headers);
     inlineCids = templateCheck.inlineCids;
+    report.templateFields = templateCheck.fields;
     templateCheck.errors.forEach(function (error) {
       report.globalErrors.push(error);
     });
   }
 
-  validateSender_(deps, config).forEach(function (error) {
+  const senderErrors = validateSender_(deps, config);
+  senderErrors.forEach(function (error) {
     report.globalErrors.push(error);
   });
+  report.configValid = Boolean(sheet && report.templateData && senderErrors.length === 0);
 
   if (report.templateData && report.headers) {
     // El nombre y el tamaño no identifican un adjunto: dos blobs distintos
@@ -388,17 +398,16 @@ function buildRowReview_(report, limit = LIMITS.MAX_CONFIRM_ROWS) {
 }
 
 /**
- * Filas a enviar cuyas columnas `Fecha`, `Campaña` o `Detalle` ya tienen valor
+ * Filas a enviar cuyas columnas `Fecha` o `Detalle` ya tienen valor
  * (no vacío tras recortar), que el envío reemplazaría (D-47). Recibe filas con
  * `{ rowNumber, values }` y las columnas de `mapHeaders_`; devuelve
  * `[{ rowNumber, columns }]` en orden ascendente, con los nombres de esas
- * columnas en el orden `Fecha`, `Campaña`, `Detalle`. Nunca devuelve los
+ * columnas en el orden `Fecha`, `Detalle`. Nunca devuelve los
  * valores.
  */
 function findOverwriteRows_(rows, columns) {
   const managed = [
     [columns.date, HEADERS.DATE],
-    [columns.campaign, HEADERS.CAMPAIGN],
     [columns.detail, HEADERS.DETAIL],
   ];
   const result = [];
@@ -420,8 +429,8 @@ function findOverwriteRows_(rows, columns) {
 
 /**
  * Texto de la casilla de consentimiento de D-47: `Acepto que se reemplacen los
- * valores existentes de Fecha, Campaña o Detalle en N filas: fila 2 (Fecha,
- * Detalle), fila 5 (Campaña)`, con hasta `REPORT_ROW_LIMIT_` filas y luego
+ * valores existentes de Fecha o Detalle en N filas: fila 2 (Fecha,
+ * Detalle), fila 5 (Fecha)`, con hasta `REPORT_ROW_LIMIT_` filas y luego
  * `y N filas más`. Devuelve `''` si la lista está vacía.
  */
 function formatOverwriteConsent_(overwriteRows) {
@@ -434,27 +443,10 @@ function formatOverwriteConsent_(overwriteRows) {
   });
   const more = list.length - REPORT_ROW_LIMIT_;
   return viewText_(
-    'Acepto que se reemplacen los valores existentes de ' + HEADERS.DATE + ', ' + HEADERS.CAMPAIGN + ' o ' +
+    'Acepto reemplazar los valores existentes de ' + HEADERS.DATE + ' o ' +
       HEADERS.DETAIL + ' en ' + list.length + (list.length === 1 ? ' fila: ' : ' filas: ') + items.join(', ') +
       (more > 0 ? ' y ' + more + ' filas más' : '')
   );
-}
-
-// Copia del plan de columnas para la vista. `headerKey` no se sanea: es la
-// clave exacta del compare-and-set de `applyColumnSetup_`.
-function viewColumnSetupPlan_(plan) {
-  return {
-    needed: plan.needed === true,
-    headerKey: String(plan.headerKey),
-    renames: (plan.renames || []).map(function (rename) {
-      return { column: rename.column, from: viewText_(rename.from), to: viewText_(rename.to) };
-    }),
-    appends: (plan.appends || []).map(function (append) {
-      return { column: append.column, name: viewText_(append.name) };
-    }),
-    errors: (plan.errors || []).map(viewText_),
-    blockedRows: (plan.blockedRows || []).slice(),
-  };
 }
 
 /**
@@ -462,7 +454,7 @@ function viewColumnSetupPlan_(plan) {
  * D-44, D-47). Lista todas las filas válidas y las inválidas hasta
  * `LIMITS.MAX_CONFIRM_ROWS` (`moreRows` / `moreInvalid` cuentan el resto),
  * los motivos de exclusión en orden de primera aparición y, como aviso, las
- * filas válidas con `Fecha`, `Campaña` o `Detalle` a reemplazar
+ * filas válidas con `Fecha` o `Detalle` a reemplazar
  * (`overwriteRows`, vacío con errores globales). `quotaRemaining` es `null` si
  * no está disponible.
  */
@@ -491,7 +483,22 @@ function buildValidationView_(report) {
   return {
     ok: report.ok === true && globalErrors.length === 0,
     globalErrors: globalErrors.map(viewText_),
-    setup: report.setup ? viewColumnSetupPlan_(report.setup) : null,
+    configValid: report.configValid === true,
+    structure: report.headers ? {
+      required: [
+        [HEADERS.EMAIL, report.headers.columns.email],
+        [HEADERS.RESULT, report.headers.columns.result],
+        [HEADERS.DATE, report.headers.columns.date],
+        [HEADERS.DETAIL, report.headers.columns.detail],
+      ].map(function (pair) {
+        return { name: pair[0], status: pair[1] === MISSING_COLUMN ? 'missing' : 'present' };
+      }),
+      fields: report.templateFields === null || report.templateFields === undefined ? null :
+        report.templateFields.map(function (field) {
+          return { name: viewText_(field.name), status: field.status };
+        }),
+      attachments: report.headers.columns.attachments !== MISSING_COLUMN,
+    } : null,
     sheetName: viewText_(report.sheet && report.sheet.name),
     subject: viewText_(report.template && report.template.subject),
     from: viewText_(report.from),

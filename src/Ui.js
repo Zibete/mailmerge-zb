@@ -5,12 +5,7 @@
  * Cada función pública es un envoltorio de una línea que conecta
  * `createServices_()` con su `…_`, que recibe `deps` y se prueba con falsos.
  * Reciben solo datos mínimos (token, número de fila, formulario de
- * configuración, clave de encabezados y el booleano de consentimiento de
- * D-47) y devuelven JSON plano con los textos saneados (D-44).
- *
- * `applyColumnSetup_` vive en `Setup.js` y `cancelConfirmation_` en
- * `Confirmation.js`: este archivo define sus envoltorios pero no los redefine
- * (todos los archivos comparten el espacio global de Apps Script).
+ * configuración y consentimientos) y devuelven JSON plano (D-44).
  */
 
 const MENU_TITLE_ = 'Mail Merge';
@@ -34,28 +29,20 @@ function getPanelState() {
   return getPanelState_(createServices_());
 }
 
-function saveConfig(input) {
-  return saveConfig_(createServices_(), input);
+function validateCampaign(input) {
+  return validateCampaign_(createServices_(), input);
 }
 
-function validateCampaign() {
-  return validateCampaign_(createServices_());
-}
-
-function applyColumnSetup(expectedHeaderKey) {
-  return applyColumnSetup_(createServices_(), expectedHeaderKey);
-}
-
-function prepareTestSend(rowNumber) {
-  return prepareTestSend_(createServices_(), rowNumber);
+function prepareTestSend(rowNumber, input) {
+  return prepareTestSend_(createServices_(), rowNumber, input);
 }
 
 function executeTestSend(token, overwriteConsent) {
   return executeTestSend_(createServices_(), token, overwriteConsent);
 }
 
-function prepareSendPending() {
-  return prepareSendPending_(createServices_());
+function prepareSendPending(input) {
+  return prepareSendPending_(createServices_(), input);
 }
 
 function executeSendPending(token, overwriteConsent, filterAcknowledged) {
@@ -97,7 +84,7 @@ function draftDateText_(value) {
 /**
  * Estado inicial del panel: `{ sheets, drafts, senders, current }`. Las
  * pestañas excluyen la de registro V1 (D-32); `current` es la configuración
- * guardada, con `campaignName` (D-39), o `null`. Solo lectura: no lee la
+ * guardada o `null`. Solo lectura: no lee la
  * pestaña de la campaña.
  */
 function getPanelState_(deps) {
@@ -123,77 +110,37 @@ function getPanelState_(deps) {
           draftId: String(current.draftId || ''),
           from: String(current.from || ''),
           replyTo: String(current.replyTo || ''),
-          campaignName: String(current.campaignName || ''),
         }
       : null,
   };
 }
 
-/**
- * Revalida en el servidor todo lo que llega del formulario (R-02, R-04, D-39)
- * y solo entonces guarda; ante cualquier problema lanza un `Error` con
- * mensaje en español, que la sidebar muestra, sin llamar a `setConfig`.
- */
-function saveConfig_(deps, input) {
+// Normaliza una única vez el contrato del formulario, para validar y revisar.
+function normalizeConfigInput_(input) {
   const source = input || {};
-
   const sheetIdText = source.sheetId === undefined || source.sheetId === null ? '' : String(source.sheetId).trim();
-  if (!/^\d+$/.test(sheetIdText)) {
-    throw new Error('Elegí una pestaña válida para la campaña.');
-  }
-  const sheetId = Number(sheetIdText);
-  const sheet = deps.sheets.listSheets().filter(function (item) {
-    return item.id === sheetId;
-  })[0];
-  if (!sheet) {
-    throw new Error('La pestaña elegida ya no existe; volvé a abrir el panel.');
-  }
-  if (sheet.name === LEGACY_LOG_SHEET_NAME) {
-    throw new Error('La pestaña de registro no se puede usar como campaña.');
-  }
-
-  const draftId = String(source.draftId || '');
-  const draftExists = deps.gmail.listDrafts().some(function (draft) {
-    return draft.id === draftId;
-  });
-  if (draftId === '' || !draftExists) {
-    throw new Error('El borrador elegido no existe en tu cuenta de Gmail.');
-  }
-
-  const from = String(source.from || '').trim();
-  if (from === '' || listSenders_(deps).indexOf(from) === -1) {
-    throw new Error('El remitente elegido no está autorizado: usá tu cuenta o uno de tus alias de Gmail.');
-  }
-
-  const replyTo = String(source.replyTo || '').trim();
-  if (replyTo !== '' && !isValidEmail_(replyTo)) {
-    throw new Error('El Reply-To no es una dirección válida (una sola dirección, sin espacios).');
-  }
-
-  const campaignName =
-    source.campaignName === undefined || source.campaignName === null ? '' : sanitizeHeaderValue_(source.campaignName);
-  if (campaignName.length > LIMITS.MAX_CAMPAIGN_NAME_CHARS) {
-    throw new Error(
-      'El nombre de campaña no puede superar ' + LIMITS.MAX_CAMPAIGN_NAME_CHARS + ' caracteres.'
-    );
-  }
-
-  const config = { sheetId: sheetId, draftId: draftId, from: from, replyTo: replyTo, campaignName: campaignName };
-  deps.props.setConfig(config);
-  return config;
+  const sheetId = /^\d+$/.test(sheetIdText) ? Number(sheetIdText) : null;
+  return {
+    sheetId: Number.isSafeInteger(sheetId) ? sheetId : null,
+    draftId: String(source.draftId || ''),
+    from: String(source.from || '').trim(),
+    replyTo: String(source.replyTo || '').trim(),
+  };
 }
 
-/**
- * `ValidationView` de la campaña configurada. Solo lectura (AC-33): cero
- * envíos y cero escrituras en la hoja, la caché o la configuración, sin lock.
- */
-function validateCampaign_(deps) {
-  return buildValidationView_(buildPreflight_(deps, deps.props.getConfig()));
+// Persiste solo preferencias comprobadas. No escribe hoja, Gmail ni caché.
+function validateCampaign_(deps, input) {
+  const config = normalizeConfigInput_(input);
+  const report = buildPreflight_(deps, config);
+  if (report.configValid) {
+    deps.props.setConfig(config);
+  }
+  return buildValidationView_(report);
 }
 
 // Confirmación de la prueba de una fila (D-40). No escribe la hoja.
-function prepareTestSend_(deps, rowNumber) {
-  return prepareConfirmation_(deps, 'test', rowNumber);
+function prepareTestSend_(deps, rowNumber, input) {
+  return prepareConfirmation_(deps, 'test', rowNumber, normalizeConfigInput_(input));
 }
 
 // Ejecuta la prueba confirmada; el consentimiento pasa sin convertir (D-47).
@@ -202,8 +149,8 @@ function executeTestSend_(deps, token, overwriteConsent) {
 }
 
 // Confirmación del envío real de las filas pendientes. No escribe la hoja.
-function prepareSendPending_(deps) {
-  return prepareConfirmation_(deps, 'send');
+function prepareSendPending_(deps, input) {
+  return prepareConfirmation_(deps, 'send', undefined, normalizeConfigInput_(input));
 }
 
 // Ejecuta el envío confirmado; el consentimiento pasa sin convertir (D-47).

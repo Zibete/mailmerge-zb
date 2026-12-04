@@ -249,7 +249,7 @@ function baseMessage(patch = {}) {
   };
 }
 
-test('D-08 / D-39: props.getConfig devuelve sheetId numérico y campaignName', () => {
+test('D-08 / D-39: props.getConfig devuelve sheetId numérico sin nombre de campaña', () => {
   const { deps } = setup({
     properties: {
       MM_SHEET_ID: '101',
@@ -267,7 +267,6 @@ test('D-08 / D-39: props.getConfig devuelve sheetId numérico y campaignName', (
     draftId: 'draft-001',
     from: ALIAS_EMAIL,
     replyTo: 'r@example.test',
-    campaignName: 'Aviso noviembre',
   });
   assert.equal(typeof deps.props.getConfig().sheetId, 'number');
 });
@@ -279,29 +278,28 @@ test('D-08: props.getConfig devuelve sheetId null si falta o no es numérico, y 
   assert.equal(setup({ properties: {} }).deps.props.getConfig().replyTo, '');
 });
 
-test('AC-46 / D-39: props.getConfig sin MM_CAMPAIGN_NAME (configuración V1) devuelve campaignName vacío', () => {
+test('AC-46 / D-39: props.getConfig sin MM_CAMPAIGN_NAME (configuración V1) no devuelve nombre de campaña', () => {
   const { deps } = setup({
     properties: { MM_SHEET_ID: '101', MM_DRAFT_ID: 'draft-001', MM_FROM: OWN_EMAIL, MM_REPLY_TO: '' },
   });
 
-  assert.equal(deps.props.getConfig().campaignName, '');
+  assert.equal(deps.props.getConfig().campaignName, undefined);
 });
 
 test('D-08 / D-39: props.setConfig guarda las cinco claves como texto en UserProperties', () => {
   const { google, deps } = setup();
 
-  deps.props.setConfig({ sheetId: 101, draftId: 'draft-001', from: OWN_EMAIL, replyTo: '', campaignName: 'Aviso' });
+  deps.props.setConfig({ sheetId: 101, draftId: 'draft-001', from: OWN_EMAIL, replyTo: '' });
 
   assert.deepEqual(google.properties, {
     MM_SHEET_ID: '101',
     MM_DRAFT_ID: 'draft-001',
     MM_FROM: OWN_EMAIL,
     MM_REPLY_TO: '',
-    MM_CAMPAIGN_NAME: 'Aviso',
   });
 
   deps.props.setConfig({ sheetId: 101, draftId: 'draft-001', from: OWN_EMAIL, replyTo: '' });
-  assert.equal(google.properties.MM_CAMPAIGN_NAME, '');
+  assert.equal(google.properties.MM_CAMPAIGN_NAME, undefined);
 });
 
 test('D-26: cache usa CacheService.getUserCache recién al usarse y delega get, put y remove', () => {
@@ -422,40 +420,9 @@ test('AC-41: writeCells lanza sin escribir si la pestaña no existe', () => {
   assert.equal(google.log.filter((call) => call[0] === 'setValue' || call[0] === 'flush').length, 0);
 });
 
-test('D-33: writeHeaderCells inserta las columnas que faltan una sola vez, escribe en la fila 1 y hace un solo flush', () => {
-  const { google, deps } = setup({ maxColumns: 6 });
 
-  deps.sheets.writeHeaderCells(101, [
-    { column: 6, value: 'Campaña' },
-    { column: 7, value: 'Detalle' },
-  ]);
 
-  assert.deepEqual(google.log, [
-    ['insertColumnsAfter', 101, 6, 2],
-    ['getRange', 101, 1, 7],
-    ['setValue', 101, 'Campaña'],
-    ['getRange', 101, 1, 8],
-    ['setValue', 101, 'Detalle'],
-    ['flush'],
-  ]);
-});
 
-test('D-33: writeHeaderCells no inserta columnas si alcanzan las existentes', () => {
-  const { google, deps } = setup({ maxColumns: 8 });
-
-  deps.sheets.writeHeaderCells(101, [
-    { column: 1, value: 'Resultado' },
-    { column: 7, value: 'Detalle' },
-  ]);
-
-  assert.deepEqual(google.log, [
-    ['getRange', 101, 1, 2],
-    ['setValue', 101, 'Resultado'],
-    ['getRange', 101, 1, 8],
-    ['setValue', 101, 'Detalle'],
-    ['flush'],
-  ]);
-});
 
 test('AC-11: readSheet lee valores mostrados y filas ocultas por fila (índice 0 = false)', () => {
   const { google, deps } = setup();
