@@ -12,7 +12,7 @@ const TEST_DETAIL =
   'Para enviárselo, borrá Resultado';
 const WRONG_KIND_MESSAGE = 'La confirmación no corresponde a esta operación; volvé a revisar';
 const WRONG_USER_MESSAGE = 'La confirmación pertenece a otra cuenta; volvé a revisar';
-const CONSENT_MESSAGE = 'Falta el consentimiento para reemplazar Fecha, Campaña o Detalle; volvé a revisar y confirmar';
+const CONSENT_MESSAGE = 'Falta el consentimiento para reemplazar Fecha o Detalle; volvé a revisar y confirmar';
 
 function setup(options) {
   const ctx = loadAppsScript();
@@ -125,8 +125,7 @@ test('AC-47 / D-40 / AC-54 / D-47: la prueba deja Email Sent; tras borrar Result
   assert.equal(trial.result.ok, true);
   assert.equal(fake.getCell(2, 'Resultado'), 'Email Sent');
   assert.equal(fake.getCell(2, 'Detalle'), TEST_DETAIL);
-  assert.equal(fake.getCell(2, 'Campaña'), trial.prep.view.campaign);
-  assert.equal(fake.getCell(2, 'Campaña'), 'camp0001');
+  assert.equal(fake.getCell(2, 'Campaña'), '');
   assert.ok(isDate(fake.getCell(2, 'Fecha')));
 
   // Una preparación de envío posterior excluye la fila probada.
@@ -140,7 +139,7 @@ test('AC-47 / D-40 / AC-54 / D-47: la prueba deja Email Sent; tras borrar Result
   const noConsent = plain(ctx.prepareConfirmation_(fake.deps, 'send'));
   assert.equal(noConsent.ok, true);
   assert.equal(noConsent.view.count, 3);
-  assert.deepEqual(noConsent.view.overwriteRows, [{ rowNumber: 2, columns: ['Fecha', 'Campaña', 'Detalle'] }]);
+  assert.deepEqual(noConsent.view.overwriteRows, [{ rowNumber: 2, columns: ['Fecha', 'Detalle'] }]);
   assert.equal(noConsent.view.consentRequired, true);
   const writesBefore = fake.calls.cellWrites.length;
   const rejected = plain(ctx.executeConfirmed_(fake.deps, noConsent.token, 'send', undefined, true));
@@ -166,7 +165,7 @@ test('AC-47 / D-40 / AC-54 / D-47: la prueba deja Email Sent; tras borrar Result
   assert.equal(toAlpha[0].subject, 'Notice REF-001');
   assert.equal(fake.getCell(2, 'Resultado'), 'Email Sent');
   assert.equal(fake.getCell(2, 'Detalle'), 'Aceptado por Gmail');
-  assert.equal(fake.getCell(2, 'Campaña'), real.campaign);
+  assert.equal(fake.getCell(2, 'Campaña'), '');
   assert.notEqual(real.campaign, 'camp0001');
   assert.equal(fake.getCell(2, 'Fecha').getTime(), DEFAULT_NOW + 60000);
 });

@@ -13,8 +13,8 @@ const EXPIRED_MESSAGE = 'La confirmación venció; volvé a revisar y confirmar'
 const WRONG_KIND_MESSAGE = 'La confirmación no corresponde a esta operación; volvé a revisar';
 const WRONG_USER_MESSAGE = 'La confirmación pertenece a otra cuenta; volvé a revisar';
 const CONSUME_FAILED_MESSAGE = 'No se pudo consumir la confirmación; no se enviará nada';
-const CONSENT_MESSAGE = 'Falta el consentimiento para reemplazar Fecha, Campaña o Detalle; volvé a revisar y confirmar';
-const META_CHANGED = 'Fecha, Campaña o Detalle cambiaron después de la confirmación; la fila no se modificó';
+const CONSENT_MESSAGE = 'Falta el consentimiento para reemplazar Fecha o Detalle; volvé a revisar y confirmar';
+const META_CHANGED = 'Fecha o Detalle cambiaron después de la confirmación; la fila no se modificó';
 const CLAIM_DETAIL = 'Envío iniciado; si Resultado sigue en ENVIANDO, revisá la carpeta Enviados';
 const ACCEPTED = 'Aceptado por Gmail';
 const CONF_PREFIX = 'MM_CONF_';
@@ -157,12 +157,12 @@ test('Camino feliz: consumo del token y por fila claim ENVIANDO → send → Ema
   );
 
   const text = result.summaryLines.join('\n');
-  assert.match(text, /camp0001/);
+  assert.doesNotMatch(text, /camp0001/);
   assert.match(text, /3 correos aceptados por Gmail/);
   assert.doesNotMatch(text, /entregad/i);
 });
 
-test('AC-40 / D-37: claim con Fecha, Campaña, Detalle y Resultado = ENVIANDO en ese orden; éxito con Detalle y luego Email Sent', () => {
+test('AC-40 / D-37: claim con Fecha, Detalle y Resultado = ENVIANDO en ese orden; éxito con Detalle y luego Email Sent', () => {
   const { ctx, fake } = setup();
   runSend(ctx, fake);
 
@@ -170,19 +170,18 @@ test('AC-40 / D-37: claim con Fecha, Campaña, Detalle y Resultado = ENVIANDO en
   assert.equal(writes.length, 6);
   const claim = writes[0];
   assert.equal(claim.rowNumber, 2);
-  assert.deepEqual(plain(claim.cells.map((cell) => cell.column)), [COL.DATE, COL.CAMPAIGN, COL.DETAIL, COL.RESULT]);
+  assert.deepEqual(plain(claim.cells.map((cell) => cell.column)), [COL.DATE, COL.DETAIL, COL.RESULT]);
   assert.ok(isDate(claim.cells[0].value));
   assert.equal(claim.cells[0].value.getTime(), DEFAULT_NOW);
-  assert.equal(claim.cells[1].value, 'camp0001');
-  assert.equal(claim.cells[2].value, CLAIM_DETAIL);
-  assert.equal(claim.cells[3].value, 'ENVIANDO');
+  assert.equal(claim.cells[1].value, CLAIM_DETAIL);
+  assert.equal(claim.cells[2].value, 'ENVIANDO');
 
   const success = plain(writes[1]);
   assert.deepEqual(success.cells, [
     { column: COL.DETAIL, value: ACCEPTED },
     { column: COL.RESULT, value: 'Email Sent' },
   ]);
-  assert.equal(fake.getCell(2, 'Campaña'), 'camp0001');
+  assert.equal(fake.getCell(2, 'Campaña'), '');
   assert.equal(fake.getCell(2, 'Detalle'), ACCEPTED);
   assert.ok(isDate(fake.getCell(2, 'Fecha')));
 });
@@ -675,7 +674,7 @@ test('AC-36 / D-28: cache.remove que lanza al consumir → cero envíos y escrit
   assertNothingSent(fake, result, CONSUME_FAILED_MESSAGE);
 });
 
-test('AC-37 / D-43: cambiar from, replyTo, draftId, sheetId o campaignName entre fases cancela todo', () => {
+test('AC-37 / D-43: cambiar from, replyTo, draftId, o sheetId entre fases cancela todo', () => {
   const changes = {
     from: (fixture) => {
       fixture.config.from = ALIAS_EMAIL;
@@ -691,9 +690,6 @@ test('AC-37 / D-43: cambiar from, replyTo, draftId, sheetId o campaignName entre
     sheetId: (fixture) => {
       fixture.config.sheetId = 202;
     },
-    campaignName: (fixture) => {
-      fixture.config.campaignName = 'Otra campaña';
-    },
   };
   for (const name of Object.keys(changes)) {
     const { ctx, fixture, fake } = setup();
@@ -707,12 +703,12 @@ test('AC-37 / D-43: cambiar from, replyTo, draftId, sheetId o campaignName entre
 test('AC-54 / D-47: con metadatos a reemplazar, sin overwriteConsent === true no envía y consume el token', () => {
   for (const consent of [undefined, false, 'true']) {
     const { ctx, fake } = setup();
-    fake.setCell(3, 'Campaña', 'Anterior');
+    fake.setCell(3, 'Detalle', 'Anterior');
     const { prep, result } = runSend(ctx, fake, null, consent);
 
     assert.equal(prep.view.consentRequired, true);
     assertNothingSent(fake, result, CONSENT_MESSAGE);
-    assert.equal(fake.getCell(3, 'Campaña'), 'Anterior');
+    assert.equal(fake.getCell(3, 'Detalle'), 'Anterior');
     // El token ya no sirve, ni siquiera con el consentimiento.
     const again = plain(ctx.executeConfirmed_(fake.deps, prep.token, 'send', true, true));
     assertNothingSent(fake, again, INVALID_MESSAGE);
@@ -721,11 +717,11 @@ test('AC-54 / D-47: con metadatos a reemplazar, sin overwriteConsent === true no
 
 test('AC-54 / D-47: con overwriteConsent true envía y reemplaza la campaña; sin metadatos previos no hace falta', () => {
   const { ctx, fake } = setup();
-  fake.setCell(3, 'Campaña', 'Anterior');
+  fake.setCell(3, 'Detalle', 'Anterior');
   const { result } = runSend(ctx, fake, null, true);
   assert.equal(result.ok, true);
   assert.equal(fake.calls.sent.length, 3);
-  assert.equal(fake.getCell(3, 'Campaña'), 'camp0001');
+  assert.equal(fake.getCell(3, 'Detalle'), 'Aceptado por Gmail');
 
   const plainSetup = setup();
   const { prep, result: plainResult } = runSend(plainSetup.ctx, plainSetup.fake);
@@ -733,8 +729,8 @@ test('AC-54 / D-47: con overwriteConsent true envía y reemplaza la campaña; si
   assert.equal(plainResult.counts.sent, 3);
 });
 
-test('AC-55 / D-48: Detalle, Fecha o Campaña cambiados después de confirmar omiten la fila sin escribir', () => {
-  for (const header of ['Detalle', 'Fecha', 'Campaña']) {
+test('AC-55 / D-48: Detalle o Fecha cambiados después de confirmar omiten la fila sin escribir', () => {
+  for (const header of ['Detalle', 'Fecha']) {
     const { ctx, fake } = setup();
     const { result } = runSend(ctx, fake, () => fake.setCell(3, header, 'x'));
 
@@ -836,7 +832,7 @@ test('D-13: buildSendResultView_ informa omitidas, revisión y corte sin decir "
   assert.equal(view.rows.length, 3);
   assert.equal(view.rows[0].recipient, EMAILS[2]);
   const text = view.summaryLines.join('\n');
-  assert.match(text, /c123/);
+  assert.doesNotMatch(text, /c123/);
   assert.match(text, /1 correo aceptado por Gmail/);
   assert.match(text, /Fila 3 \(OMITIDA\): Cambió después de la confirmación/);
   assert.match(text, /Fila 4 \(REVISAR\): Gmail no aceptó el envío/);
@@ -912,12 +908,12 @@ test('AC-38 / D-29: un rechazo previo (token, lock, consentimiento, configuraci�
       return result;
     },
     consentimiento: (ctx, fake) => {
-      fake.setCell(3, 'Campaña', 'Anterior');
+      fake.setCell(3, 'Detalle', 'Anterior');
       return runSend(ctx, fake).result;
     },
     configuración: (ctx, fake) =>
       runSend(ctx, fake, () => {
-        fake.fixture.config.campaignName = 'Otra campaña';
+        fake.fixture.config.replyTo = 'otro@example.test';
       }).result,
     plantilla: (ctx, fake) => runSend(ctx, fake, () => fake.setTemplate({ subject: 'Otro {{Reference}}' })).result,
   };
