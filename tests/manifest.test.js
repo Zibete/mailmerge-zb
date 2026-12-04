@@ -53,7 +53,7 @@ test('D-31 (AC-28): constantes literales de compatibilidad', () => {
   const ctx = loadAppsScript();
   assert.equal(getConst(ctx, 'HEADERS.EMAIL'), 'Email Address');
   assert.equal(getConst(ctx, 'HEADERS.DATE'), 'Fecha');
-  assert.equal(getConst(ctx, 'HEADERS.CAMPAIGN'), 'Campaña');
+  assert.equal(getConst(ctx, 'HEADERS.CAMPAIGN'), undefined);
   assert.equal(getConst(ctx, 'HEADERS.RESULT'), 'Resultado');
   assert.equal(getConst(ctx, 'HEADERS.DETAIL'), 'Detalle');
   assert.equal(getConst(ctx, 'LEGACY_HEADERS.STATUS'), 'Mail Merge Status');

@@ -16,9 +16,9 @@ const HEADER_ROW = [
   'Resultado',
   'Detalle',
 ];
-const COLUMNS = { email: 0, attachments: 3, date: 4, campaign: 5, result: 6, detail: 7 };
-const LEGACY_ERROR = 'La pestaña tiene encabezados de la versión anterior; usá "Preparar columnas"';
-const MANAGED = ['Fecha', 'Campaña', 'Resultado', 'Detalle'];
+const COLUMNS = { email: 0, attachments: 3, date: 4, result: 6, detail: 7 };
+const LEGACY_ERROR = 'Revisá Mail Merge Status y Scheduled Date. Conservá los estados históricos en Resultado antes de continuar.';
+const MANAGED = ['Fecha', 'Resultado', 'Detalle'];
 
 // Arma el objeto que devuelve `readSheet`: fila 1 = encabezados; las filas
 // de datos pueden indicar si están ocultas por el usuario o por un filtro.
@@ -49,7 +49,7 @@ function classify(ctx, headerRow, rows) {
   return plain(ctx.classifyRows_(sheetData(headerRow, rows), mapped.columns));
 }
 
-test('AC-12 / D-31: mapHeaders_ acepta los encabezados V2 completos con los seis índices', () => {
+test('AC-12 / D-31: mapHeaders_ acepta los encabezados V2 completos con los cinco índices', () => {
   const ctx = loadAppsScript();
   const result = plain(ctx.mapHeaders_(HEADER_ROW));
   assert.equal(result.ok, true);
@@ -110,16 +110,10 @@ test('AC-12: mapHeaders_ rechaza un encabezado requerido con otro espaciado inte
   assert.match(result.errors.join('\n'), /ambiguo/);
 });
 
-test('AC-12: mapHeaders_ informa Campaña con la ñ descompuesta como ambigua, no como columna desconocida', () => {
+test('Campaña es una columna libre y no un encabezado reservado', () => {
   const ctx = loadAppsScript();
-  const decomposed = 'Campa' + 'ñ' + 'a';
-  assert.notEqual(decomposed, 'Campaña');
-  const result = ctx.mapHeaders_(['Email Address', 'Fecha', decomposed, 'Resultado', 'Detalle']);
-  assert.equal(result.ok, false);
-  const text = result.errors.join('\n');
-  assert.match(text, /ambiguo/);
-  assert.match(text, /"Campaña"/);
-  assert.equal(result.errors.some((error) => error.includes('Falta')), false);
+  const result = ctx.mapHeaders_(['Email Address', 'Fecha', 'Campaña', 'Resultado', 'Detalle']);
+  assert.equal(result.ok, true);
 });
 
 test('AC-12: mapHeaders_ acepta encabezados con espacios alrededor y celdas vacías', () => {
@@ -139,7 +133,7 @@ test('AC-12: mapHeaders_ acepta encabezados con espacios alrededor y celdas vac�
   );
   assert.equal(result.ok, true);
   assert.deepEqual(result.errors, []);
-  assert.deepEqual(result.columns, { email: 0, attachments: 3, date: 4, campaign: 6, result: 7, detail: 8 });
+  assert.deepEqual(result.columns, { email: 0, attachments: 3, date: 4, result: 7, detail: 8 });
   assert.deepEqual(result.byName, {
     'Email Address': 0,
     'First Name': 2,
@@ -155,7 +149,7 @@ test('AC-12: mapHeaders_ sin File Attachments marca esa columna como ausente (-1
   const ctx = loadAppsScript();
   const result = plain(ctx.mapHeaders_(['Email Address', 'First Name', 'Resultado', 'Fecha', 'Campaña', 'Detalle']));
   assert.equal(result.ok, true);
-  assert.deepEqual(result.columns, { email: 0, attachments: -1, date: 3, campaign: 4, result: 2, detail: 5 });
+  assert.deepEqual(result.columns, { email: 0, attachments: -1, date: 3, result: 2, detail: 5 });
 });
 
 test('D-31: mapHeaders_ con Mail Merge Status devuelve el error de encabezados heredados y su índice', () => {
@@ -279,13 +273,13 @@ function withValue(index, value) {
   return copy;
 }
 
-test('AC-50 / D-36: rowKey_ no cambia si cambian Fecha, Campaña o Detalle', () => {
+test('AC-50 / D-36: rowKey_ no cambia si cambian Fecha o Detalle', () => {
   const ctx = loadAppsScript();
   const base = ctx.rowKey_(BASE_VALUES, COLUMNS);
   assert.equal(typeof base, 'string');
   assert.equal(ctx.rowKey_(BASE_VALUES.slice(), COLUMNS), base);
   assert.equal(ctx.rowKey_(withValue(COLUMNS.date, '9/11/2026 10:00:00'), COLUMNS), base);
-  assert.equal(ctx.rowKey_(withValue(COLUMNS.campaign, 'Campaña de prueba'), COLUMNS), base);
+  assert.notEqual(ctx.rowKey_(withValue(5, 'Campaña de prueba'), COLUMNS), base);
   assert.equal(ctx.rowKey_(withValue(COLUMNS.detail, 'Envío iniciado'), COLUMNS), base);
 });
 
@@ -306,16 +300,16 @@ test('AC-50 / D-36: rowKey_ no muta el arreglo recibido', () => {
   assert.deepEqual(values, before);
 });
 
-test('AC-55 / D-48: metaKey_ cambia si cambian Fecha, Campaña o Detalle', () => {
+test('AC-55 / D-48: metaKey_ cambia si cambian Fecha o Detalle', () => {
   const ctx = loadAppsScript();
   const base = ctx.metaKey_(BASE_VALUES, COLUMNS);
-  assert.equal(base, JSON.stringify(['', '', '']));
+  assert.equal(base, JSON.stringify(['', '']));
   assert.notEqual(ctx.metaKey_(withValue(COLUMNS.date, '9/11/2026'), COLUMNS), base);
-  assert.notEqual(ctx.metaKey_(withValue(COLUMNS.campaign, 'abc12345'), COLUMNS), base);
+  assert.equal(ctx.metaKey_(withValue(5, 'abc12345'), COLUMNS), base);
   assert.notEqual(ctx.metaKey_(withValue(COLUMNS.detail, 'x'), COLUMNS), base);
   assert.equal(
     ctx.metaKey_(['a@example.test', 'A', 'R', '', 'f', 'c', '', 'd'], COLUMNS),
-    JSON.stringify(['f', 'c', 'd'])
+    JSON.stringify(['f', 'd'])
   );
 });
 
@@ -330,9 +324,9 @@ test('AC-55 / D-48: metaKey_ no cambia si cambia cualquier otra columna, incluid
 
 test('AC-55 / D-48: metaKey_ usa una cadena vacía para una columna gestionada ausente o un valor ausente', () => {
   const ctx = loadAppsScript();
-  const columns = { ...COLUMNS, campaign: -1 };
+  const columns = { ...COLUMNS, date: -1 };
   const values = ['a@example.test', 'A', 'R', '', 'f', 'c', '', 'd'];
-  assert.equal(ctx.metaKey_(values, columns), JSON.stringify(['f', '', 'd']));
-  assert.equal(ctx.metaKey_(['a@example.test', 'A', 'R', '', 'f'], COLUMNS), JSON.stringify(['f', '', '']));
-  assert.equal(ctx.metaKey_(['a', null, null, null, null, undefined, '', null], COLUMNS), JSON.stringify(['', '', '']));
+  assert.equal(ctx.metaKey_(values, columns), JSON.stringify(['', 'd']));
+  assert.equal(ctx.metaKey_(['a@example.test', 'A', 'R', '', 'f'], COLUMNS), JSON.stringify(['', '']));
+  assert.equal(ctx.metaKey_(['a', null, null, null, null, undefined, '', null], COLUMNS), JSON.stringify(['', '']));
 });

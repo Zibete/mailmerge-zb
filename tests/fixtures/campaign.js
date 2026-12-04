@@ -149,9 +149,7 @@ function createCampaignFixture() {
     },
     account: { userEmail: USER_EMAIL },
     quota: 100,
-    // `campaignName` vacío: `prepareConfirmation_` genera un ID por
-    // confirmación (D-39). `createLegacyFixture` lo hereda.
-    config: { sheetId: CAMPAIGN_SHEET_ID, draftId: DRAFT_ID, from: USER_EMAIL, replyTo: '', campaignName: '' },
+    config: { sheetId: CAMPAIGN_SHEET_ID, draftId: DRAFT_ID, from: USER_EMAIL, replyTo: '' },
   };
 }
 
