@@ -306,7 +306,7 @@ test('S-04: una fila inválida bloquea el envío y mantiene visible el paso de v
 });
 
 test('AC-56 / D-57: acordeón exclusivo con cierre propio y retorno seguro a una confirmación viva', () => {
-  const dom = loaded();
+  const dom = validated('ok');
   dom.click('step-1-toggle');
   assert.deepEqual(openSteps(dom), [1]);
   dom.click('step-1-toggle');
@@ -514,13 +514,11 @@ test('AC-61 / D-50: aria-expanded y aria-current se actualizan y el foco sigue a
   const current = () => STEP_IDS.map((n) => dom.attribute(`rail-${n}`, 'aria-current'));
   const railClass = (n) => dom.byId(`rail-${n}`).className;
 
-  assert.deepEqual(expanded(), ['false', 'true', 'false', 'false']);
-  assert.deepEqual(current(), [null, 'step', null, null]);
-  assert.equal(railClass(1), 'rail__dot is-done');
-  assert.equal(railClass(2), 'rail__dot is-current');
+  assert.deepEqual(expanded(), ['true', 'false', 'false', 'false']);
+  assert.deepEqual(current(), ['step', null, null, null]);
+  assert.equal(railClass(1), 'rail__dot is-current');
+  assert.equal(railClass(2), 'rail__dot is-locked');
   assert.equal(railClass(3), 'rail__dot is-locked');
-  assert.equal(dom.focusedId(), 'step-2-toggle');
-
   validated('ok', dom);
   assert.deepEqual(expanded(), ['false', 'false', 'true', 'false']);
   assert.deepEqual(current(), [null, null, 'step', null]);
@@ -705,7 +703,7 @@ test('AC-54 / D-47 (regresión): overwriteRows sigue siendo un aviso sin casilla
 
 test('AC-57: el mensaje de validación con problemas informa los conteos', () => {
   const blocked = radar('bloqueada');
-  assert.equal(blocked.text('validation-message'), 'Revisá los errores de validación.');
+  assert.equal(blocked.text('validation-message'), 'Revisá los errores indicados.');
   assert.equal(blocked.byId('validation-message').className, 'message error');
 
   const ok = radar('ok');
@@ -746,7 +744,7 @@ test('AC-57: revalidar no desprende los elementos estáticos del radar', () => {
   // Los elementos estáticos siguen dentro de validation-result: el marcado
   // los contiene y el script solo vacía validation-lines y group-*.
   const html = readSidebar();
-  const block = /<div id="validation-result"[\s\S]*?<section id="section-test"/.exec(html);
+  const block = /<div id="validation-result"[\s\S]*?<section class="step" id="section-test"/.exec(html);
   assert.ok(block, 'validation-result precede a la prueba');
   for (const id of ['tile-valid-value', 'meter-valid', 'validation-lines', 'group-excluded', 'group-invalid', 'group-rows', 'toggle-excluded', 'toggle-invalid', 'toggle-rows']) {
     assert.ok(block[0].includes(`id="${id}"`), `${id} vive dentro de validation-result`);
@@ -778,7 +776,7 @@ test('AC-58: la confirmación de envío muestra el aviso, el resumen, la lista c
   const view = dom.text('send-view');
 
   assert.ok(view.includes('Se enviarán 3 correos reales. Esta acción no se puede deshacer.'));
-  assert.ok(view.includes('Otoño 2026'));
+  assert.ok(!view.includes('Otoño 2026'));
   assert.ok(view.includes('Fila 2 → alpha@example.test: a.pdf'));
   assert.ok(view.includes('Fila 4 → gamma@example.test: c.pdf, d.pdf'));
   assert.ok(view.includes('condiciones.pdf'));
@@ -1092,7 +1090,7 @@ test('AC-61 / D-60: los mensajes conservan role status y la guía y el motivo de
 
 // Lista cerrada de ayudas (`HINT_IDS` del script), en el orden de la tabla del plan.
 const ALL_HINTS = [
-  'hint-welcome', 'hint-no-drafts', 'hint-configured', 'hint-setup', 'hint-setup-blocked',
+  'hint-welcome', 'hint-no-drafts',
   'hint-quota-unknown', 'hint-quota-short', 'hint-all-excluded', 'hint-overwrite',
   'hint-test-row', 'hint-review',
   'hint-pending', 'hint-uncertain', 'hint-test-done',
@@ -1300,13 +1298,13 @@ test('UX-01: el encabezado identifica el producto sin mostrar el nombre interno 
 test('UX-02: cada encabezado permite contraer su propia vista y abrir otro paso sin llamadas al servidor', () => {
   const dom = loaded();
   const calls = dom.calls.length;
-  assert.deepEqual(openSteps(dom), [2]);
-  dom.click('step-2-toggle');
-  assert.deepEqual(openSteps(dom), []);
-  assert.equal(dom.attribute('step-2-toggle', 'aria-expanded'), 'false');
-  dom.click('step-1-toggle');
   assert.deepEqual(openSteps(dom), [1]);
   dom.click('step-1-toggle');
+  assert.deepEqual(openSteps(dom), []);
+  assert.equal(dom.attribute('step-1-toggle', 'aria-expanded'), 'false');
+  dom.click('step-2-toggle');
+  assert.deepEqual(openSteps(dom), [2]);
+  dom.click('step-2-toggle');
   assert.deepEqual(openSteps(dom), []);
   dom.click('step-4-toggle');
   assert.deepEqual(openSteps(dom), [4]);

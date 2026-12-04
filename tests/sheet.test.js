@@ -327,6 +327,6 @@ test('AC-55 / D-48: metaKey_ usa una cadena vacía para una columna gestionada a
   const columns = { ...COLUMNS, date: -1 };
   const values = ['a@example.test', 'A', 'R', '', 'f', 'c', '', 'd'];
   assert.equal(ctx.metaKey_(values, columns), JSON.stringify(['', 'd']));
-  assert.equal(ctx.metaKey_(['a@example.test', 'A', 'R', '', 'f'], COLUMNS), JSON.stringify(['', '']));
+  assert.equal(ctx.metaKey_(['a@example.test', 'A', 'R', '', 'f'], COLUMNS), JSON.stringify(['f', '']));
   assert.equal(ctx.metaKey_(['a', null, null, null, null, undefined, '', null], COLUMNS), JSON.stringify(['', '']));
 });

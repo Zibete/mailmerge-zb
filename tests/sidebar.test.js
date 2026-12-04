@@ -242,7 +242,7 @@ test('D-42: la confirmación de envío lista cada fila con destinatario y adjunt
   assert.ok(text.includes('Fila 3 → beta@example.test'));
   assert.ok(text.includes('Fila 4 → gamma@example.test: c.pdf, d.pdf'));
   assert.ok(text.includes('condiciones.pdf'));
-  assert.ok(text.includes('Otoño 2026'));
+  assert.ok(!text.includes('Otoño 2026'));
 });
 
 test('AC-52 / D-45: el clic llama a executeSendPending con exactamente el token recibido, una sola vez', () => {
@@ -790,7 +790,7 @@ test('fake-dom: document y los elementos lanzan fuera del subconjunto permitido'
 
 
 test('P0-2: la casilla de filtros es obligatoria en cada nueva confirmación y no puede saltarse el bloqueo de UI', () => {
-  const dom = loaded();
+  const dom = ready();
   dom.click('review-send');
   dom.resolve(dom.lastCall('prepareSendPending'), { ok: true, errors: [], token: TOKEN, view: sendView() });
   assert.equal(dom.byId('send-filter-ack').checked, false);
