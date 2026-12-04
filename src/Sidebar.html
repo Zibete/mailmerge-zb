@@ -92,6 +92,10 @@
       .btn--danger { color: var(--danger); border-color: var(--danger); background: transparent; }
       .btn--sm { min-height: 28px; padding: 0 10px; font-size: 12px; }
       .btn--send { min-height: 44px; flex: 1 1 auto; }
+      .config-actions { padding: 0 var(--space-3) var(--space-3); }
+      .config-actions .buttons { margin-top: 0; }
+      .config-actions .btn { width: 100%; }
+      .config-actions progress { margin-top: var(--space-2); }
       .btn--send::before { content: ""; flex: none; width: 16px; height: 16px; background-color: currentColor; -webkit-mask-image: var(--ic-send); mask-image: var(--ic-send); -webkit-mask-size: contain; mask-size: contain; }
 
       /* Mensajes y vistas que escribe el script */
@@ -293,10 +297,13 @@
 
           <p id="hint-no-drafts" class="hint" hidden>Creá un borrador en Gmail con los marcadores {{Encabezado}} que quieras usar y volvé a abrir el panel.</p>
         </div>
-        <div class="buttons">
-          <button type="button" id="validate" class="btn btn--primary" disabled>Validar</button>
+        <div class="config-actions">
+          <div class="buttons">
+            <button type="button" id="validate" class="btn btn--primary" disabled>Validar</button>
+          </div>
+          <progress id="validation-progress" aria-label="Validación en curso" hidden></progress>
+          <p id="config-message" class="message" role="status" aria-live="polite"></p>
         </div>
-        <p id="config-message" class="message" role="status" aria-live="polite"></p>
       </section>
 
       <section class="step" id="section-validation">
@@ -480,6 +487,7 @@
           from: byId('from'),
           replyTo: byId('reply-to'),
           configMessage: byId('config-message'),
+          validationProgress: byId('validation-progress'),
           validate: byId('validate'),
           validationMessage: byId('validation-message'),
           validationResult: byId('validation-result'),
@@ -552,8 +560,8 @@
           run: null,
           panel: null, // último PanelState recibido; null si getPanelState falló
           validatedKey: null,
-          lastValidation: null, // última ValidationView; se borra al guardar
-          lastResult: null, // último SendResultView ok; se borra al guardar y en startRun()
+          lastValidation: null, // última ValidationView; se invalida al editar
+          lastResult: null, // último SendResultView ok; se borra al invalidar y en startRun()
           transportFailed: false, // falla de transporte de execute… (D-45); se limpia en startRun()
           openStep: 1 // 0 = ninguno; 1..4 = vista abierta; 5 = consola
         };
@@ -725,6 +733,8 @@
           el.from.disabled = configBusy;
           el.replyTo.disabled = configBusy;
           el.validate.disabled = configBusy || !selectsFilled();
+          el.validationProgress.hidden = !state.busy.validation;
+          setAria(el.validationResult, 'aria-busy', state.busy.validation ? 'true' : 'false');
 
           el.testRow.disabled = state.busy.test || isRunning;
           el.reviewTest.disabled = configBusy || liveConfirmation('test') || !reviewAllowed('test');
@@ -923,6 +933,9 @@
             };
           }
           if (n === 2) {
+            if (state.busy.validation) {
+              return { chip: 'Validando', tone: 'warn', summary: '' };
+            }
             var validation = state.lastValidation;
             if (!validation) {
               return { chip: 'Pendiente', tone: 'muted', summary: '' };
@@ -1302,6 +1315,7 @@
         function invalidateValidation() {
           state.lastValidation = null;
           state.validatedKey = null;
+          showMessage(el.validationMessage, '', '');
           state.lastResult = null;
           el.validationResult.hidden = true;
           ['test', 'send'].forEach(dropConfirmation);
@@ -1322,7 +1336,12 @@
               if (JSON.stringify(input) === JSON.stringify(formInput())) {
                 state.validatedKey = JSON.stringify(input);
                 renderValidation(view);
+                if (view && view.configValid === true && state.panel) {
+                  state.panel.current = input;
+                }
                 showMessage(el.configMessage, '', '');
+              } else {
+                showMessage(el.configMessage, 'La configuración cambió. Volvé a validar.', 'error');
               }
               refreshControls();
             })
@@ -1458,12 +1477,18 @@
           if (state.confirmations[kind]) {
             dropConfirmation(kind); // vencida: su entrada en la caché también venció
           }
+          var input = formInput();
           state.busy[kind] = true;
           refreshControls();
           showMessage(ui.message, 'Revisando…', '');
           var runner = google.script.run
             .withSuccessHandler(function (response) {
               state.busy[kind] = false;
+              if (!validationCurrent() || JSON.stringify(input) !== JSON.stringify(formInput())) {
+                showMessage(ui.message, 'La configuración cambió. Volvé a validar.', 'error');
+                refreshControls();
+                return;
+              }
               if (!response || !response.ok || !response.token || !response.view) {
                 showMessage(ui.message, errorsText(response && response.errors) || 'No se pudo preparar la confirmación.', 'error');
                 refreshControls();
@@ -1488,9 +1513,9 @@
               refreshControls();
             });
           if (kind === 'test') {
-            runner.prepareTestSend(rowNumber);
+            runner.prepareTestSend(rowNumber, input);
           } else {
-            runner.prepareSendPending();
+            runner.prepareSendPending(input);
           }
         }
 

@@ -120,12 +120,15 @@ function confirmationWarning_(kind, count, to, rowNumber) {
  * `ConfirmationView` (D-26, D-27, D-39, D-41, D-47, D-48). Nunca escribe la
  * hoja, nunca envía ni toma el lock; al rechazar no toca la caché.
  */
-function prepareConfirmation_(deps, kind, rowNumber) {
+function prepareConfirmation_(deps, kind, rowNumber, expectedConfig) {
   if (CONFIRMATION_KINDS_.indexOf(kind) === -1) {
     return confirmationRejected_([CONFIRMATION_TEXT_.UNKNOWN_KIND]);
   }
 
   const config = deps.props.getConfig();
+  if (expectedConfig !== undefined && !sameConfirmedConfig_(config, expectedConfig)) {
+    return confirmationRejected_(['La configuración cambió en otro panel. Volvé a validar.']);
+  }
   const report = buildPreflight_(deps, config);
   if (report.globalErrors.length > 0) {
     return confirmationRejected_(report.globalErrors);

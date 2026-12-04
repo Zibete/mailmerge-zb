@@ -216,7 +216,7 @@ test('AC-52: "Enviar N correos" deshabilitado hasta un prepareSendPending exitos
 
   dom.click('review-send');
   const prepare = dom.lastCall('prepareSendPending');
-  assert.deepEqual(prepare.args, []);
+  assert.deepEqual(prepare.args, [{ sheetId: '202', draftId: 'draft-1', from: 'alias@example.test', replyTo: 'respuestas@example.test' }]);
   assert.equal(dom.byId('review-send').disabled, true);
   dom.resolve(prepare, { ok: false, errors: ['No hay correos para enviar'], token: '', view: null });
   assert.equal(dom.byId('execute-send').disabled, true);
@@ -550,7 +550,7 @@ test('AC-52: Revisar prueba con la fila 2 llama a prepareTestSend; Enviar prueba
 
   dom.setValue('test-row', ' 2 ');
   dom.click('review-test');
-  assert.deepEqual(dom.lastCall('prepareTestSend').args, ['2']);
+  assert.deepEqual(dom.lastCall('prepareTestSend').args, ['2', { sheetId: '202', draftId: 'draft-1', from: 'alias@example.test', replyTo: 'respuestas@example.test' }]);
   dom.resolve(dom.lastCall('prepareTestSend'), { ok: true, errors: [], token: TEST_TOKEN, view: testView() });
 
   assert.equal(dom.isVisible('test-confirmation'), true);
@@ -801,4 +801,54 @@ test('P0-2: la casilla de filtros es obligatoria en cada nueva confirmación y n
   assert.equal(dom.byId('execute-send').disabled, false);
   dom.click('execute-send');
   assert.deepEqual(dom.lastCall('executeSendPending').args, [TOKEN, false, true]);
+});
+
+
+test('Validación muestra progreso indeterminado accesible hasta éxito o fallo, sin sondeo', () => {
+  const dom = loaded();
+  assert.equal(dom.isVisible('validation-progress'), false);
+  dom.click('validate');
+  assert.equal(dom.isVisible('validation-progress'), true);
+  assert.equal(dom.attribute('validation-progress', 'aria-label'), 'Validación en curso');
+  assert.equal(dom.attribute('validation-result', 'aria-busy'), 'true');
+  assert.equal(dom.text('step-2-chip'), 'Validando');
+  assert.equal(dom.text('config-message'), 'Validando…');
+  assert.equal(dom.byId('validate').disabled, true);
+  dom.click('validate', { force: true });
+  assert.equal(dom.callsTo('validateCampaign').length, 1);
+  assert.deepEqual(dom.pendingTimers(), []);
+  dom.resolve(dom.lastCall('validateCampaign'), validationView());
+  assert.equal(dom.isVisible('validation-progress'), false);
+  assert.equal(dom.attribute('validation-result', 'aria-busy'), 'false');
+  dom.click('validate');
+  assert.equal(dom.isVisible('validation-progress'), true);
+  dom.fail(dom.lastCall('validateCampaign'), new Error('Sin respuesta'));
+  assert.equal(dom.isVisible('validation-progress'), false);
+  assert.equal(dom.attribute('validation-result', 'aria-busy'), 'false');
+  assert.equal(dom.byId('validate').disabled, false);
+  assert.equal(dom.byId('review-send').disabled, true);
+  assert.match(dom.text('config-message'), /Sin respuesta/);
+});
+
+test('Un cambio de configuración durante la revisión descarta la respuesta tardía', () => {
+  const dom = ready();
+  dom.click('review-send');
+  const call = dom.lastCall('prepareSendPending');
+  dom.setValue('sheet', '101');
+  dom.resolve(call, { ok: true, errors: [], token: TOKEN, view: sendView() });
+  assert.equal(dom.isVisible('send-confirmation'), false);
+  assert.equal(dom.byId('execute-send').disabled, true);
+  dom.click('execute-send', { force: true });
+  assert.equal(dom.callsTo('executeSendPending').length, 0);
+});
+
+test('Una validación tardía no habilita una configuración modificada', () => {
+  const dom = loaded();
+  dom.click('validate');
+  dom.setValue('sheet', '101');
+  dom.resolve(dom.lastCall('validateCampaign'), validationView());
+  assert.equal(dom.isVisible('validation-progress'), false);
+  assert.equal(dom.byId('review-test').disabled, true);
+  assert.equal(dom.byId('review-send').disabled, true);
+  assert.match(dom.text('config-message'), /Volvé a validar/);
 });

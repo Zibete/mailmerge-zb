@@ -33,16 +33,16 @@ function validateCampaign(input) {
   return validateCampaign_(createServices_(), input);
 }
 
-function prepareTestSend(rowNumber) {
-  return prepareTestSend_(createServices_(), rowNumber);
+function prepareTestSend(rowNumber, input) {
+  return prepareTestSend_(createServices_(), rowNumber, input);
 }
 
 function executeTestSend(token, overwriteConsent) {
   return executeTestSend_(createServices_(), token, overwriteConsent);
 }
 
-function prepareSendPending() {
-  return prepareSendPending_(createServices_());
+function prepareSendPending(input) {
+  return prepareSendPending_(createServices_(), input);
 }
 
 function executeSendPending(token, overwriteConsent, filterAcknowledged) {
@@ -115,18 +115,22 @@ function getPanelState_(deps) {
   };
 }
 
-// Valida el formulario y persiste solo una configuración comprobada por el preflight.
-// No escribe la hoja, Gmail ni caché. El diagnóstico puede contener errores de filas.
-function validateCampaign_(deps, input) {
+// Normaliza una única vez el contrato del formulario, para validar y revisar.
+function normalizeConfigInput_(input) {
   const source = input || {};
   const sheetIdText = source.sheetId === undefined || source.sheetId === null ? '' : String(source.sheetId).trim();
   const sheetId = /^\d+$/.test(sheetIdText) ? Number(sheetIdText) : null;
-  const config = {
+  return {
     sheetId: Number.isSafeInteger(sheetId) ? sheetId : null,
     draftId: String(source.draftId || ''),
     from: String(source.from || '').trim(),
     replyTo: String(source.replyTo || '').trim(),
   };
+}
+
+// Persiste solo preferencias comprobadas. No escribe hoja, Gmail ni caché.
+function validateCampaign_(deps, input) {
+  const config = normalizeConfigInput_(input);
   const report = buildPreflight_(deps, config);
   if (report.configValid) {
     deps.props.setConfig(config);
@@ -135,8 +139,8 @@ function validateCampaign_(deps, input) {
 }
 
 // Confirmación de la prueba de una fila (D-40). No escribe la hoja.
-function prepareTestSend_(deps, rowNumber) {
-  return prepareConfirmation_(deps, 'test', rowNumber);
+function prepareTestSend_(deps, rowNumber, input) {
+  return prepareConfirmation_(deps, 'test', rowNumber, normalizeConfigInput_(input));
 }
 
 // Ejecuta la prueba confirmada; el consentimiento pasa sin convertir (D-47).
@@ -145,8 +149,8 @@ function executeTestSend_(deps, token, overwriteConsent) {
 }
 
 // Confirmación del envío real de las filas pendientes. No escribe la hoja.
-function prepareSendPending_(deps) {
-  return prepareConfirmation_(deps, 'send');
+function prepareSendPending_(deps, input) {
+  return prepareConfirmation_(deps, 'send', undefined, normalizeConfigInput_(input));
 }
 
 // Ejecuta el envío confirmado; el consentimiento pasa sin convertir (D-47).

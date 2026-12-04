@@ -415,10 +415,10 @@ test('AC-51 / D-32: la validación, la prueba y el envío dejan intacta la pesta
 
   const validation = plain(ctx.validateCampaign(VALID_INPUT));
   assert.equal(validation.ok, true);
-  const trial = plain(ctx.prepareTestSend(2));
+  const trial = plain(ctx.prepareTestSend(2, VALID_INPUT));
   assert.equal(trial.ok, true, JSON.stringify(trial.errors));
   assert.equal(plain(ctx.executeTestSend(trial.token)).ok, true);
-  const prep = plain(ctx.prepareSendPending());
+  const prep = plain(ctx.prepareSendPending(VALID_INPUT));
   assert.equal(prep.ok, true, JSON.stringify(prep.errors));
   const result = plain(ctx.executeSendPending(prep.token, true, true));
   assert.equal(result.ok, true, JSON.stringify(result));
@@ -437,11 +437,11 @@ test('D-44: el resultado de cada función pública …_ es igual a su ida y vuel
 
   results.getPanelState_ = ctx.getPanelState_(fake.deps);
   results.validateCampaign_ = ctx.validateCampaign_(fake.deps, VALID_INPUT);
-  results.prepareTestSendRejected = ctx.prepareTestSend_(fake.deps, 99);
-  const trial = ctx.prepareTestSend_(fake.deps, 2);
+  results.prepareTestSendRejected = ctx.prepareTestSend_(fake.deps, 99, VALID_INPUT);
+  const trial = ctx.prepareTestSend_(fake.deps, 2, VALID_INPUT);
   results.prepareTestSend_ = trial;
   results.executeTestSend_ = ctx.executeTestSend_(fake.deps, trial.token);
-  const prep = ctx.prepareSendPending_(fake.deps);
+  const prep = ctx.prepareSendPending_(fake.deps, VALID_INPUT);
   results.prepareSendPending_ = prep;
   results.getSendProgressMissing = ctx.getSendProgress_(fake.deps, prep.token);
   results.executeSendPending_ = ctx.executeSendPending_(fake.deps, prep.token, undefined, true);
@@ -477,7 +477,7 @@ test('D-44: getPanelState_ devuelve las fechas de los borradores como texto, tam
 test('envoltorios: prepareSendPending() + executeSendPending(token) envían los tres correos y getSendProgress lo informa', () => {
   const { ctx, fake } = setup();
 
-  const prep = plain(ctx.prepareSendPending());
+  const prep = plain(ctx.prepareSendPending(VALID_INPUT));
   assert.equal(prep.ok, true, JSON.stringify(prep.errors));
   assert.equal(prep.view.count, 3);
   assert.equal(fake.calls.sent.length, 0);
@@ -504,7 +504,7 @@ test('envoltorios: prepareSendPending() + executeSendPending(token) envían los 
 test('envoltorios: executeSendPending con un token de prueba se rechaza sin enviar', () => {
   const { ctx, fake } = setup();
 
-  const trial = plain(ctx.prepareTestSend('2'));
+  const trial = plain(ctx.prepareTestSend('2', VALID_INPUT));
   assert.equal(trial.ok, true, JSON.stringify(trial.errors));
   const result = plain(ctx.executeSendPending(trial.token));
 
@@ -517,7 +517,7 @@ test('envoltorios: executeSendPending con un token de prueba se rechaza sin envi
 test('envoltorios: cancelConfirmation(token) borra la confirmación y un execute posterior se rechaza', () => {
   const { ctx, fixture, fake } = setup();
 
-  const prep = plain(ctx.prepareSendPending());
+  const prep = plain(ctx.prepareSendPending(VALID_INPUT));
   assert.ok(Object.prototype.hasOwnProperty.call(fixture.cache, CONF_PREFIX + prep.token));
 
   assert.deepEqual(plain(ctx.cancelConfirmation(prep.token)), { ok: true });
@@ -535,7 +535,7 @@ test('envoltorios: cancelConfirmation(token) borra la confirmación y un execute
 test('envoltorios: prepareTestSend("2") + executeTestSend(token) envían un correo a la cuenta propia', () => {
   const { ctx, fake } = setup();
 
-  const trial = plain(ctx.prepareTestSend('2'));
+  const trial = plain(ctx.prepareTestSend('2', VALID_INPUT));
   assert.equal(trial.ok, true, JSON.stringify(trial.errors));
   assert.equal(trial.view.to, USER_EMAIL);
   const result = plain(ctx.executeTestSend(trial.token));
@@ -552,20 +552,20 @@ test('D-47: executeSendPending pasa el consentimiento sin alterarlo (solo true v
   const { ctx, fake } = setup();
   fake.setCell(2, 'Detalle', 'nota previa');
 
-  const first = plain(ctx.prepareSendPending());
+  const first = plain(ctx.prepareSendPending(VALID_INPUT));
   assert.equal(first.view.consentRequired, true);
   const rejected = plain(ctx.executeSendPending(first.token, undefined, true));
   assert.equal(rejected.ok, false);
   assert.equal(rejected.stoppedReason, CONSENT_MESSAGE);
 
-  const second = plain(ctx.prepareSendPending());
+  const second = plain(ctx.prepareSendPending(VALID_INPUT));
   const coerced = plain(ctx.executeSendPending(second.token, 'true', true));
   assert.equal(coerced.ok, false);
   assert.equal(coerced.stoppedReason, CONSENT_MESSAGE);
   assert.equal(fake.calls.sent.length, 0);
   assert.equal(fake.calls.cellWrites.length, 0);
 
-  const third = plain(ctx.prepareSendPending());
+  const third = plain(ctx.prepareSendPending(VALID_INPUT));
   const result = plain(ctx.executeSendPending(third.token, true, true));
   assert.equal(result.ok, true, JSON.stringify(result));
   assert.deepEqual(
@@ -578,14 +578,14 @@ test('D-47: executeTestSend pasa el consentimiento sin alterarlo (solo true vale
   const { ctx, fake } = setup();
   fake.setCell(2, 'Detalle', 'detalle anterior');
 
-  const first = plain(ctx.prepareTestSend(2));
+  const first = plain(ctx.prepareTestSend(2, VALID_INPUT));
   assert.equal(first.view.consentRequired, true);
   const rejected = plain(ctx.executeTestSend(first.token));
   assert.equal(rejected.ok, false);
   assert.equal(rejected.stoppedReason, CONSENT_MESSAGE);
   assert.equal(fake.calls.sent.length, 0);
 
-  const second = plain(ctx.prepareTestSend(2));
+  const second = plain(ctx.prepareTestSend(2, VALID_INPUT));
   const result = plain(ctx.executeTestSend(second.token, true));
   assert.equal(result.ok, true, JSON.stringify(result));
   assert.equal(fake.calls.sent.length, 1);
@@ -622,4 +622,26 @@ test('AC-58: no existe ningún botón de envío fuera de la sección del paso', 
   };
   assert.ok(at('id="step-4-body"') < at('id="execute-send"') && at('id="execute-send"') < at('id="progress-section"'));
   assert.ok(at('id="step-3-body"') < at('id="execute-test"') && at('id="execute-test"') < at('id="section-send"'));
+});
+
+
+test('D-43: otro panel no puede preparar una confirmación con preferencias distintas', () => {
+  const { ctx, fake } = setup();
+  assert.equal(ctx.validateCampaign(VALID_INPUT).configValid, true);
+  const changed = { ...VALID_INPUT, replyTo: 'otro@example.test' };
+  assert.equal(ctx.validateCampaign(changed).configValid, true);
+  for (const result of [
+    ctx.prepareSendPending(VALID_INPUT),
+    ctx.prepareTestSend(2, VALID_INPUT),
+    ctx.prepareSendPending(),
+    ctx.prepareTestSend(2),
+  ]) {
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join(' '), /Volvé a validar/);
+    assert.equal(result.token, '');
+  }
+  assert.equal(fake.calls.cachePuts.length, 0);
+  assert.equal(fake.calls.sent.length, 0);
+  assert.equal(fake.calls.cellWrites.length, 0);
+  assert.equal(ctx.prepareSendPending(changed).ok, true);
 });
