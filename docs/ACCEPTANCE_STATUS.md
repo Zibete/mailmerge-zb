@@ -21,6 +21,8 @@ La integración real debe aceptarse por separado, en una hoja y una cuenta de pr
 Antes de considerar una instalación apta para terceros, verificar y registrar:
 
 - La creación del script vinculado y la carga del menú.
+- Ejecutar la aceptación desde una cuenta Gmail personal de consumidor, con una hoja propia y datos sintéticos; verificar que la identidad ejecutora, los borradores, alias, adjuntos y envío de prueba corresponden a esa cuenta.
+- Si se declara compatibilidad con Google Workspace, repetir la aceptación en un dominio de prueba y registrar las restricciones que pueda aplicar su administrador.
 - La apertura y el funcionamiento del panel en el iframe de Apps Script.
 - La pantalla de consentimiento y los scopes solicitados.
 - La lectura de borradores, alias y remitente.
