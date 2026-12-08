@@ -71,7 +71,9 @@ El manifest solicita estos scopes:
 | script.send_mail | Consultar la cuota de envío mediante MailApp. |
 | userinfo.email | Identificar la cuenta ejecutora y vincular la confirmación a esa cuenta. |
 
-Gmail y Drive implican permisos amplios. El proyecto no afirma haber reducido esos scopes al mínimo posible: su sustitución requiere evaluar APIs alternativas y validar el comportamiento real. Cada usuario debe revisar y autorizar los scopes antes de instalar el script. No se modifican permisos de archivos de Drive.
+Gmail y Drive implican permisos amplios y restringidos. El proyecto no afirma haber reducido esos scopes al mínimo posible: su sustitución requiere evaluar APIs alternativas y validar el comportamiento real. Cada usuario debe revisar y autorizar los scopes antes de instalar el script. No se modifican permisos de archivos de Drive.
+
+La instalación por cuenta propia no garantiza que Google omita la advertencia de aplicación no verificada. La documentación de Apps Script contempla ese flujo cuando el publicador usa una cuenta Gmail y el usuario también es Gmail; el flujo no verificado está sujeto a un límite de usuarios. El proyecto no incluye un cliente OAuth central verificado. Para eliminar la advertencia en una distribución pública, el cliente debe pasar la verificación de Google y cumplir sus requisitos de dominio, proyecto de Google Cloud, página de inicio y política de privacidad.
 
 ## Fuera de alcance
 
