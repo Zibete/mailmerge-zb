@@ -1,5 +1,7 @@
 # Definición del producto
 
+> Este documento es la definición funcional vigente del producto. Las decisiones técnicas se registran en `docs/DECISIONS.md` y la evidencia de aceptación en `docs/ACCEPTANCE_STATUS.md`.
+
 ## Propósito
 
 Mail Merge ZB es una herramienta independiente de combinación de correspondencia para Google Sheets, Gmail y Google Drive. Permite preparar y enviar mensajes personalizados desde una pestaña de Sheets, utilizando un borrador de Gmail como plantilla y archivos de Drive como adjuntos.
