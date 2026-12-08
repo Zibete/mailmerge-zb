@@ -63,7 +63,15 @@ Las filas ocultas por el usuario o por filtros normales se excluyen. Las vistas 
 - No se modifican permisos de Drive.
 - No hay servidores, bases de datos externas, tracking ni dependencias de terceros.
 
-El manifest solicita permisos amplios para Gmail (`https://mail.google.com/`) y lectura de Drive (`https://www.googleapis.com/auth/drive.readonly`). Revisá los permisos antes de autorizar el script. La autorización debe corresponder a la cuenta que ejecuta y a los recursos que esa cuenta puede consultar.
+El manifest solicita scopes con alcance amplio. Antes de autorizar, tené en cuenta:
+
+- `https://mail.google.com/` permite acceso amplio al buzón, no solo al borrador seleccionado; la herramienta lo utiliza para leer borradores y alias y enviar mensajes.
+- `https://www.googleapis.com/auth/drive.readonly` permite leer todos los archivos de Drive accesibles para la cuenta, aunque la herramienta solo abre los archivos que el operador referencia como adjuntos.
+- `https://www.googleapis.com/auth/spreadsheets.currentonly` limita el acceso de Sheets a la hoja vinculada.
+
+Google clasifica `mail.google.com` y `drive.readonly` como scopes restringidos. La herramienta no ofrece un OAuth central ni se distribuye como complemento: cada persona crea y autoriza su propia copia. Una distribución centralizada o como aplicación pública puede requerir verificación de OAuth. Consultá la [clasificación oficial de scopes](https://support.google.com/cloud/answer/13464325) y la [guía de verificación para Apps Script](https://developers.google.com/apps-script/guides/client-verification).
+
+Revisá los permisos antes de autorizar el script. La autorización debe corresponder a la cuenta que ejecuta y a los recursos que esa cuenta puede consultar.
 
 ## Instalación
 
