@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <style>
+      /* Panel lateral Mail Merge ZB: tema oscuro fijo,
+         tokens con contraste WCAG AA verificado por test (AC-62), iconos solo
+         en SVG estático o por máscara CSS con data: URI, movimiento solo en
+         CSS y anulado con prefers-reduced-motion. Sin recursos externos. */
+      :root { color-scheme: dark; --bg: #0F1117; --surface: #1A1D24; --surface-2: #22262F; --line: #2A2F3A; --text: #E5E7EB; --muted: #9CA3AF; --accent: #10B981; --accent-ink: #0F1117; --warn: #FBBF24; --danger: #F87171; --focus: #E5E7EB; --radius: 6px; --space-1: 4px; --space-2: 8px; --space-3: 12px; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+      /* Iconos (D-54): máscaras SVG en data: URI, pintadas con currentColor. */
+      html {
+        --ic-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E");
+        --ic-warn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 2.5 20h19L12 3.5z'/%3E%3Cpath d='M12 10v4M12 17h.01'/%3E%3C/svg%3E");
+        --ic-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16h.01'/%3E%3C/svg%3E");
+        --ic-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5 10 17 19 7'/%3E%3C/svg%3E");
+        --ic-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+        --ic-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4.5' fill='black'/%3E%3C/svg%3E");
+        --ic-send: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 3 10 14'/%3E%3Cpath d='M21 3 14.5 21l-4.5-7-7-4.5L21 3z'/%3E%3C/svg%3E");
+        --ic-clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+        --ic-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        box-sizing: border-box;
+      }
+      *, *::before, *::after { box-sizing: inherit; }
+      [hidden] { display: none !important; }
+
+      /* Base */
+      body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+      h2 { font-size: 13px; font-weight: 600; margin: 0; }
+      p { margin: 0; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .btn--primary:focus-visible { outline-color: var(--focus); }
+      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+      /* Cabecera e identidad (D-52) */
+      .brand { padding: var(--space-3) var(--space-3) 10px; border-bottom: 1px solid var(--line); }
+      .brand__row { display: flex; align-items: center; gap: 10px; }
+      .brand__logo { flex: none; color: var(--accent); }
+      .brand__moon { fill: var(--surface); stroke: currentColor; stroke-opacity: 0.55; }
+      .brand__text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+      .brand__name { font-weight: 600; font-size: 13px; letter-spacing: 0.01em; }
+      .brand__sub { color: var(--muted); font-size: 11px; letter-spacing: 0.01em; }
+
+      /* Contexto persistente al plegar una confirmación o navegar durante un envío. */
+      .operation-banner { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px; margin-bottom: 8px; border: 1px solid rgba(251,191,36,0.55); border-radius: var(--radius); background: var(--surface-2); }
+      .operation-banner__text { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--text); overflow-wrap: anywhere; }
+      .operation-banner .btn { flex: none; min-height: 32px; padding: 0 8px; font-size: 11px; }
+
+      /* Riel de etapa */
+      .rail { position: relative; display: flex; justify-content: space-between; list-style: none; margin: var(--space-3) 2px 0; padding: 0; }
+      .rail::before { content: ""; position: absolute; left: 10px; right: 10px; top: 50%; height: 1px; background: var(--line); }
+      .rail__dot { position: relative; z-index: 1; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font: 600 11px/20px var(--mono); text-align: center; font-variant-numeric: tabular-nums; }
+      .rail__dot.is-done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .rail__dot.is-current { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+      .rail__dot.is-locked { opacity: 0.55; }
+
+      /* Pasos (acordeón, D-57) */
+      .steps { padding: 10px; }
+      .step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 var(--space-2); }
+      .step__head { margin: 0; }
+      .step__toggle { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 40px; padding: 0 10px; margin: 0; background: transparent; border: 0; border-radius: var(--radius); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+      .step__toggle:disabled { cursor: default; }
+      .step__toggle::after { content: ""; flex: none; width: 14px; height: 14px; background-color: var(--muted); -webkit-mask-image: var(--ic-chevron); mask-image: var(--ic-chevron); -webkit-mask-size: contain; mask-size: contain; transform: rotate(-90deg); }
+      .step__toggle[aria-expanded="true"]::after { transform: none; }
+      .step__num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font: 600 11px/1 var(--mono); font-variant-numeric: tabular-nums; }
+      .step__toggle[aria-expanded="true"] .step__num { border-color: var(--accent); color: var(--accent); }
+      .step__title { flex: none; font-weight: 600; }
+      .step__summary { flex: 1 1 auto; min-width: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .step__body { padding: 10px var(--space-3) var(--space-3); border-top: 1px solid var(--line); }
+
+      /* Formulario */
+      label { display: block; margin-top: 10px; font-size: 12px; font-weight: 600; }
+      label:first-child { margin-top: 0; }
+      select, input { display: block; width: 100%; max-width: 100%; min-height: 32px; margin-top: var(--space-1); padding: 6px 8px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); font: inherit; }
+      select:hover, input:hover { border-color: #3A4150; }
+      select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      select:disabled, input:disabled { opacity: 0.55; cursor: not-allowed; }
+      label.consent { display: grid; grid-template-columns: 20px 1fr; gap: var(--space-2); align-items: start; margin-top: 10px; font-size: 13px; font-weight: 400; cursor: pointer; overflow-wrap: anywhere; }
+      label.consent input { width: 16px; height: 16px; min-height: 0; margin: 2px; padding: 0; accent-color: var(--accent); cursor: pointer; }
+      .help { margin-top: var(--space-1); color: var(--muted); font-size: 12px; }
+
+      /* Botones */
+      .buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; max-width: 100%; padding: 0 14px; margin: 0; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 600 13px/1.2 var(--font); text-align: center; cursor: pointer; }
+      .btn:hover:not(:disabled) { border-color: var(--muted); }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn--primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+      .btn--primary:hover:not(:disabled) { border-color: var(--text); }
+      .btn--ghost { background: transparent; }
+      .btn--danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+      .btn--sm { min-height: 28px; padding: 0 10px; font-size: 12px; }
+      .btn--send { min-height: 44px; flex: 1 1 auto; }
+      .config-actions { padding: 0 var(--space-3) var(--space-3); }
+      .config-actions .buttons { margin-top: 0; }
+      .config-actions .btn { width: 100%; }
+      .config-actions progress { margin-top: var(--space-2); }
+      .requirements { position: relative; margin-top: var(--space-3); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); }
+      .requirements__summary { display: flex; align-items: center; min-height: 38px; padding: 8px 38px 8px 10px; cursor: pointer; list-style: none; font-weight: 600; }
+      .requirements__summary::-webkit-details-marker { display: none; }
+      .requirements__summary::after { content: ""; position: absolute; top: 12px; right: 10px; width: 14px; height: 14px; background-color: var(--muted); -webkit-mask-image: var(--ic-chevron); mask-image: var(--ic-chevron); -webkit-mask-size: contain; mask-size: contain; transform: rotate(-90deg); transition: transform 0.15s ease; }
+      .requirements[open] .requirements__summary::after { transform: none; }
+      .requirements__info { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: auto; color: var(--muted); flex: 0 0 18px; }
+      .requirements__info svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .requirements__content { padding: 0 10px 10px; }
+      .requirements__group + .requirements__group { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+      .requirements__label { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+      .requirements__headers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+      .requirements__header { display: flex; align-items: center; min-height: 30px; min-width: 0; padding: 6px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+      .requirements__header--optional { display: inline-flex; margin-top: 6px; }
+      .requirements__description { margin-top: 5px; color: var(--text); font-size: 12px; }
+      .revalidate-actions .btn { width: 100%; }
+      .btn--send::before { content: ""; flex: none; width: 16px; height: 16px; background-color: currentColor; -webkit-mask-image: var(--ic-send); mask-image: var(--ic-send); -webkit-mask-size: contain; mask-size: contain; }
+
+      /* Mensajes y vistas que escribe el script */
+      .message { margin-top: var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+      .message:empty { margin-top: 0; }
+      .ok { color: var(--accent); }
+      .error { color: var(--danger); }
+      .warning { color: var(--warn); font-weight: 600; }
+      .view p.warning { padding-left: var(--space-2); border-left: 3px solid var(--warn); }
+      .view p, .view li { margin: var(--space-1) 0; overflow-wrap: anywhere; }
+      .view ul { margin: var(--space-1) 0; padding-left: 16px; }
+      .view li { font-size: 12px; font-variant-numeric: tabular-nums; }
+      .view li::marker { color: var(--muted); }
+      .confirmation { margin-top: 10px; padding: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); }
+
+      /* Primitivas: ayuda, aviso, chip */
+      .hint { display: flex; gap: 6px; align-items: flex-start; margin-top: var(--space-2); color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+      .hint::before { content: ""; flex: none; width: 14px; height: 14px; margin-top: 1px; background-color: currentColor; -webkit-mask-image: var(--ic-info); mask-image: var(--ic-info); -webkit-mask-size: contain; mask-size: contain; }
+      .card { margin-top: 10px; padding: var(--space-2) 10px; background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: var(--radius); font-size: 12px; overflow-wrap: anywhere; }
+      .card--danger { border-left-color: var(--danger); }
+      .card--info { border-left-color: var(--accent); }
+      .card--info .card__title { color: var(--accent); }
+      .card__icon { float: right; margin-left: 6px; color: var(--accent); }
+      .card ol { margin: 4px 0 0; padding-left: 18px; }
+      .card__title { display: flex; gap: 6px; align-items: center; color: var(--warn); font-weight: 600; }
+      .card--danger .card__title { color: var(--danger); }
+      .chip { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); height: 20px; padding: 0 var(--space-2); border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
+      .chip:empty { display: none; }
+      .chip--ok { color: var(--accent); border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.1); }
+      .chip--warn { color: var(--warn); border-color: rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); }
+      .chip--danger { color: var(--danger); border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.08); }
+      .chip--muted { color: var(--muted); }
+      .chip--live { color: var(--accent); border-color: var(--accent); }
+      .chip--live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+      /* Iconos genéricos por máscara (D-54), con respaldo -webkit- */
+      .ic::before { content: ""; display: inline-block; width: 16px; height: 16px; background-color: currentColor; -webkit-mask-image: var(--ic); mask-image: var(--ic); -webkit-mask-size: contain; mask-size: contain; vertical-align: -3px; }
+      .ic--info { --ic: var(--ic-info); }
+      .ic--warn { --ic: var(--ic-warn); }
+      .ic--alert { --ic: var(--ic-alert); }
+      .ic--check { --ic: var(--ic-check); }
+      .ic--send { --ic: var(--ic-send); }
+      .ic--clock { --ic: var(--ic-clock); }
+
+      /* Indicadores: tiles y barra segmentada */
+      .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+      .tile { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; min-width: 0; padding: var(--space-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); }
+      .tile__value { font: 600 18px/1.15 var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      .tile__label { color: var(--muted); font-size: 11px; line-height: 1.25; text-transform: uppercase; letter-spacing: 0.06em; overflow-wrap: anywhere; }
+      .tile--warn { border-color: var(--warn); }
+      .tile--warn .tile__value { color: var(--warn); }
+      .meter { display: flex; height: 8px; margin-top: 10px; overflow: hidden; border-radius: 4px; background: var(--surface-2); }
+      .meter__seg { flex: 0 0 0; min-width: 0; overflow: hidden; font-size: 0; color: transparent; }
+      .meter__seg + .meter__seg { box-shadow: inset 2px 0 0 var(--surface); }
+      .meter__seg--valid { background: var(--accent); }
+      .meter__seg--invalid { background: var(--danger); }
+      .meter__seg--excluded { background: var(--muted); }
+      .w-0 { flex-grow: 0; } .w-1 { flex-grow: 1; } .w-2 { flex-grow: 2; } .w-3 { flex-grow: 3; } .w-4 { flex-grow: 4; } .w-5 { flex-grow: 5; }
+      .w-6 { flex-grow: 6; } .w-7 { flex-grow: 7; } .w-8 { flex-grow: 8; } .w-9 { flex-grow: 9; } .w-10 { flex-grow: 10; }
+      .tiles--radar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tiles--radar .tile__value { font-size: 16px; }
+      .meter[aria-hidden] { margin-bottom: var(--space-1); }
+
+      /* Grupos plegables del radar (D-57): botón con chevron por CSS */
+      .group__toggle { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 32px; margin-top: var(--space-2); padding: 0 var(--space-1); background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: var(--text); font: 600 12px/1.2 var(--font); text-align: left; cursor: pointer; }
+      .group__toggle::after { content: ""; flex: none; width: 14px; height: 14px; margin-left: auto; background-color: var(--muted); -webkit-mask-image: var(--ic-chevron); mask-image: var(--ic-chevron); -webkit-mask-size: contain; mask-size: contain; transform: rotate(-90deg); }
+      .group__toggle[aria-expanded="true"]::after { transform: none; }
+      .group { padding-left: var(--space-1); }
+      .progress-line { display: flex; align-items: center; gap: var(--space-2); margin-top: 10px; }
+      .progress-line progress { flex: 1; min-width: 0; margin-top: 0; }
+      .fraction { flex: none; font: 600 12px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+      progress { display: block; width: 100%; height: 8px; margin-top: 10px; accent-color: var(--accent); }
+
+      /* Compuerta de consentimiento */
+      .gate { margin: var(--space-3) 0 0; padding: var(--space-1) 10px 10px; border: 1px solid var(--warn); border-radius: var(--radius); min-width: 0; }
+      .gate legend { padding: 0 6px; color: var(--warn); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+      .gate .hint { margin-top: 10px; }
+      .gate-status { margin-top: var(--space-1); color: var(--warn); font-size: 12px; font-weight: 600; }
+      .gate-status:empty { display: none; }
+
+      /* Safe Send Review: aviso, resumen en pares, chips y fin de lista */
+      .view .card p.warning { margin: 0; padding-left: 0; border-left: 0; }
+      .pairs { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: var(--space-2) 0 0; font-size: 12px; }
+      .pairs dt { color: var(--muted); }
+      .pairs dd { margin: 0; overflow-wrap: anywhere; }
+      .recipient-line { padding: var(--space-1) var(--space-2); background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius); color: var(--text); font-weight: 600; }
+      .chips { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-1) 0; }
+      .chips .chip { flex: 0 1 auto; max-width: 100%; height: auto; min-height: 20px; white-space: normal; overflow-wrap: anywhere; }
+      .view .list-title { margin-top: var(--space-3); color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+      .view .list-end { color: var(--muted); font: 11px/1.4 var(--mono); text-align: center; }
+      .expiry { margin-top: var(--space-2); color: var(--muted); font-size: 12px; }
+      .expiry::before { margin-right: var(--space-1); }
+
+      /* Consola: progreso y resultados */
+      .console__head { display: flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+      .console__head::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+      .console__body { padding: 10px var(--space-3) var(--space-3); }
+      .console__body > .message:first-child { margin-top: 0; }
+
+      /* Registro por fila: tabla apilada (D-55) */
+      .log { width: 100%; margin-top: var(--space-3); border-collapse: collapse; font-size: 12px; }
+      .log thead { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+      .log tbody { display: block; }
+      .log tr, .log td { display: block; }
+      .log tr { position: relative; min-height: 44px; padding: var(--space-2) var(--space-2) var(--space-2) 76px; border-top: 1px solid var(--line); }
+      .log td { padding: 0; overflow-wrap: anywhere; }
+      .log td:nth-child(1) { position: absolute; left: var(--space-2); top: var(--space-2); width: 64px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+      .log td:nth-child(1)::before { content: "Fila "; color: var(--muted); }
+      .log td:nth-child(2) { color: var(--text); }
+      .log td:nth-child(3) { display: inline-flex; align-items: center; gap: var(--space-1); width: fit-content; max-width: 100%; margin: 2px 0; padding: 0 var(--space-2); min-height: 20px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 600; }
+      .log td:nth-child(3):empty { display: none; }
+      .log td:nth-child(3)::before { content: ""; flex: none; width: 12px; height: 12px; background-color: currentColor; -webkit-mask-image: var(--ic-dot); mask-image: var(--ic-dot); -webkit-mask-size: contain; mask-size: contain; }
+      .log td:nth-child(4) { color: var(--muted); }
+      .row--sent td:nth-child(3) { color: var(--accent); border-color: rgba(16, 185, 129, 0.45); }
+      .row--sent td:nth-child(3)::before { -webkit-mask-image: var(--ic-check); mask-image: var(--ic-check); }
+      .row--skipped td:nth-child(3), .row--notsent td:nth-child(3) { color: var(--muted); }
+      .row--skipped td:nth-child(3)::before, .row--notsent td:nth-child(3)::before { -webkit-mask-image: var(--ic-minus); mask-image: var(--ic-minus); }
+      .row--sending td:nth-child(3) { color: var(--warn); border-color: rgba(251, 191, 36, 0.45); }
+      .row--review td:nth-child(3) { color: var(--danger); border-color: rgba(248, 113, 113, 0.45); }
+      .row--review td:nth-child(3)::before { -webkit-mask-image: var(--ic-alert); mask-image: var(--ic-alert); }
+      .row--neutral td:nth-child(3) { color: var(--muted); }
+
+      /* Movimiento (D-53): solo CSS, solo sin preferencia de movimiento reducido */
+      @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+        50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .btn, .chip, select, input, .rail__dot { transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease; }
+        .step__body { transition: opacity 0.15s ease; }
+        .step__toggle::after, .group__toggle::after { transition: transform 0.15s ease; }
+        .rail__dot.is-current { animation: pulse 2s ease-in-out infinite; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { transition: none !important; animation: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="brand">
+      <div class="brand__row">
+        <svg class="brand__logo" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M12 21A9 9 0 0 1 5.64 5.64" stroke-opacity="0.3"/>
+          <path d="M5.64 5.64A9 9 0 1 1 12 21"/>
+          <circle class="brand__moon" cx="10.6" cy="12.4" r="5.6"/>
+          <circle cx="18.4" cy="5.6" r="1.3" fill="currentColor" stroke="none"/>
+        </svg>
+        <div class="brand__text">
+          <span class="brand__name">Mail Merge ZB</span>
+          <span class="brand__sub">Envío desde Google Sheets</span>
+        </div>
+        <button type="button" id="close" class="btn btn--ghost btn--sm">Cerrar</button>
+      </div>
+      <ol id="rail" class="rail" aria-label="Etapas de la campaña">
+        <li id="rail-1" class="rail__dot"><span aria-hidden="true">1</span><span class="sr-only">Configuración</span></li>
+        <li id="rail-2" class="rail__dot"><span aria-hidden="true">2</span><span class="sr-only">Validación</span></li>
+        <li id="rail-3" class="rail__dot"><span aria-hidden="true">3</span><span class="sr-only">Prueba</span></li>
+        <li id="rail-4" class="rail__dot"><span aria-hidden="true">4</span><span class="sr-only">Envío</span></li>
+      </ol>
+    </header>
+    <p id="status-live" class="sr-only" role="status" aria-live="polite"></p>
+
+    <main class="steps">
+      <div id="operation-banner" class="operation-banner" hidden>
+        <span id="operation-banner-text" class="operation-banner__text"></span>
+        <button type="button" id="operation-banner-action" class="btn btn--ghost">Volver</button>
+      </div>
+      <section class="step" id="section-campaign">
+        <h2 class="step__head">
+          <button type="button" id="step-1-toggle" class="step__toggle" aria-expanded="true" aria-controls="step-1-body">
+            <span class="step__num">1</span>
+            <span class="step__title">Configuración</span>
+            <span id="step-1-summary" class="step__summary"></span>
+            <span id="step-1-chip" class="chip"></span>
+          </button>
+        </h2>
+        <div id="step-1-body" class="step__body">
+          <div id="hint-welcome" class="card card--info" hidden>
+            <svg class="card__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+            <p id="hint-welcome-title" class="card__title">Bienvenida: primera apertura</p>
+            <p id="hint-welcome-text">Configurá y validá. Probá una fila si querés y confirmá el envío.</p>
+          </div>
+
+          <label for="sheet">Pestaña de la campaña</label>
+          <select id="sheet"></select>
+
+          <label for="draft">Borrador de Gmail (plantilla)</label>
+          <select id="draft"></select>
+
+          <label for="from">Remitente</label>
+          <select id="from" aria-describedby="help-from"></select>
+          <p id="help-from" class="help">Tu cuenta o uno de tus alias de Gmail.</p>
+
+          <label for="reply-to">Responder a (opcional)</label>
+          <input id="reply-to" type="text" autocomplete="off" spellcheck="false" aria-describedby="help-reply-to">
+          <p id="help-reply-to" class="help">Una sola dirección. Dejalo vacío para responder al remitente.</p>
+
+          <details id="requirements" class="requirements">
+            <summary class="requirements__summary" title="Los encabezados deben coincidir exactamente. Cada marcador del borrador necesita una columna con el mismo nombre. Los enlaces de Drive se separan por comas.">
+              <span>Requisitos de la hoja</span>
+              <span class="requirements__info" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M12 11v5"></path>
+                  <path d="M12 8h.01"></path>
+                </svg>
+              </span>
+            </summary>
+            <div class="requirements__content">
+              <section class="requirements__group">
+                <p class="requirements__label">Encabezados obligatorios · Fila 1</p>
+                <div class="requirements__headers">
+                  <span class="requirements__header">Correo electrónico</span>
+                  <span class="requirements__header">Resultado</span>
+                  <span class="requirements__header">Fecha</span>
+                  <span class="requirements__header">Detalle</span>
+                </div>
+              </section>
+              <section class="requirements__group">
+                <p class="requirements__label">Marcadores del borrador</p>
+                <p class="requirements__description">Una columna por cada marcador del borrador.</p>
+              </section>
+              <section class="requirements__group">
+                <p class="requirements__label">Encabezado opcional</p>
+                <span class="requirements__header requirements__header--optional">Archivos adjuntos</span>
+              </section>
+            </div>
+          </details>
+
+          <p id="hint-no-drafts" class="hint" hidden>Creá un borrador en Gmail con los marcadores {{Encabezado}} que quieras usar y volvé a abrir el panel.</p>
+        </div>
+        <div class="config-actions">
+          <div class="buttons">
+            <button type="button" id="validate" class="btn btn--primary" disabled>Validar</button>
+          </div>
+          <progress id="validation-progress" aria-label="Validación en curso" hidden></progress>
+          <p id="config-message" class="message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="step" id="section-validation">
+        <h2 class="step__head">
+          <button type="button" id="step-2-toggle" class="step__toggle" aria-expanded="true" aria-controls="step-2-body">
+            <span class="step__num">2</span>
+            <span class="step__title">Validación</span>
+            <span id="step-2-summary" class="step__summary"></span>
+            <span id="step-2-chip" class="chip"></span>
+          </button>
+        </h2>
+        <div id="step-2-body" class="step__body">
+          <p id="validation-message" class="message" role="status" aria-live="polite"></p>
+          <div id="validation-result" class="view" hidden>
+            <div class="tiles tiles--radar">
+              <div id="tile-valid" class="tile"><span class="tile__label">Elegibles</span><span id="tile-valid-value" class="tile__value">0</span></div>
+              <div id="tile-invalid" class="tile"><span class="tile__label">Con errores</span><span id="tile-invalid-value" class="tile__value">0</span></div>
+              <div id="tile-excluded" class="tile"><span class="tile__label">Excluidas</span><span id="tile-excluded-value" class="tile__value">0</span></div>
+              <div id="tile-quota" class="tile"><span class="tile__label">Cuota</span><span id="tile-quota-value" class="tile__value">0</span></div>
+            </div>
+            <div class="meter" aria-hidden="true">
+              <span id="meter-valid" class="meter__seg meter__seg--valid w-0">0</span>
+              <span id="meter-invalid" class="meter__seg meter__seg--invalid w-0">0</span>
+              <span id="meter-excluded" class="meter__seg meter__seg--excluded w-0">0</span>
+            </div>
+            <p id="hint-quota-unknown" class="hint" hidden><span>No se pudo consultar la cuota diaria de Gmail: si se agota, el envío puede cortarse a mitad de camino.</span></p>
+            <p id="hint-quota-short" class="hint" hidden><span>La cuota diaria de Gmail alcanza para enviar como mucho <span id="hint-quota-short-n"></span> correos hoy; el resto queda pendiente para otro día.</span></p>
+            <p id="hint-all-excluded" class="hint" hidden><span>Todas las filas están excluidas: revisá la columna Resultado, las filas ocultas y los filtros de la pestaña.</span></p>
+            <div id="validation-lines"></div>
+            <p id="hint-overwrite" class="hint" hidden><span>Suelen ser filas con una prueba previa; la confirmación del envío te va a pedir consentimiento antes de reemplazar esos valores.</span></p>
+            <button type="button" id="toggle-excluded" class="group__toggle" aria-expanded="false" aria-controls="group-excluded" hidden><span>Excluidas por motivo</span><span id="toggle-excluded-count" class="chip"></span></button>
+            <div id="group-excluded" class="group" hidden></div>
+            <button type="button" id="toggle-invalid" class="group__toggle" aria-expanded="true" aria-controls="group-invalid" hidden><span>Filas con errores</span><span id="toggle-invalid-count" class="chip chip--danger"></span></button>
+            <div id="group-invalid" class="group"></div>
+            <button type="button" id="toggle-rows" class="group__toggle" aria-expanded="false" aria-controls="group-rows" hidden><span>Filas a enviar</span><span id="toggle-rows-count" class="chip chip--ok"></span></button>
+            <div id="group-rows" class="group" hidden></div>
+          </div>
+          <div id="revalidate-actions" class="revalidate-actions" hidden>
+            <progress id="revalidation-progress" aria-label="Validación en curso" hidden></progress>
+            <div class="buttons"><button type="button" id="revalidate" class="btn btn--primary" disabled>Volver a validar</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="section-test">
+        <h2 class="step__head">
+          <button type="button" id="step-3-toggle" class="step__toggle" aria-expanded="true" aria-controls="step-3-body">
+            <span class="step__num">3</span>
+            <span class="step__title">Prueba</span>
+            <span id="step-3-summary" class="step__summary"></span>
+            <span id="step-3-chip" class="chip"></span>
+          </button>
+        </h2>
+        <div id="step-3-body" class="step__body">
+          <label for="test-row">Fila a probar</label>
+          <input id="test-row" type="number" min="2" step="1" inputmode="numeric" aria-describedby="help-test-row">
+          <p id="help-test-row" class="help">La prueba se envía a tu cuenta y deja la fila marcada como enviada.<span id="hint-test-row" hidden> Filas: <span id="hint-test-row-list"></span>.</span></p>
+          <div class="buttons">
+            <button type="button" id="review-test" class="btn">Revisar prueba</button>
+            <button type="button" id="skip-test" class="btn" hidden>Ir a Envío</button>
+          </div>
+          <p id="test-message" class="message" role="status" aria-live="polite"></p>
+          <div id="test-confirmation" class="confirmation" hidden>
+            <div id="test-view" class="view"></div>
+            <fieldset id="test-gate" class="gate" tabindex="-1">
+              <legend>Verificación</legend>
+              <p class="help">Revisá la fila y el destinatario antes de enviar la prueba.</p>
+              <div id="test-consent-box" class="view" hidden>
+                <label class="consent" for="test-consent"><input type="checkbox" id="test-consent"><span id="test-consent-text"></span></label>
+                <ul id="test-consent-rows"></ul>
+              </div>
+            </fieldset>
+            <p id="test-expiry" class="expiry ic ic--clock"></p>
+            <p id="test-gate-status" class="gate-status"></p>
+            <div class="buttons">
+              <button type="button" id="execute-test" class="btn btn--primary btn--send" disabled>Enviar prueba</button>
+              <button type="button" id="cancel-test" class="btn btn--ghost">Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="step" id="section-send">
+        <h2 class="step__head">
+          <button type="button" id="step-4-toggle" class="step__toggle" aria-expanded="true" aria-controls="step-4-body">
+            <span class="step__num">4</span>
+            <span class="step__title">Envío</span>
+            <span id="step-4-summary" class="step__summary"></span>
+            <span id="step-4-chip" class="chip"></span>
+          </button>
+        </h2>
+        <div id="step-4-body" class="step__body">
+          <div class="buttons">
+            <button type="button" id="review-send" class="btn">Revisar envío</button>
+          </div>
+          <p id="send-message" class="message" role="status" aria-live="polite"></p>
+          <div id="send-confirmation" class="confirmation" hidden>
+            <div id="send-view" class="view"></div>
+            <fieldset id="send-gate" class="gate" tabindex="-1">
+              <legend>Verificación</legend>
+              <label class="consent" for="send-filter-ack"><input type="checkbox" id="send-filter-ack"><span id="send-filter-text">Revisé todos los destinatarios listados. Entiendo que las vistas de filtro no restringen el envío; para excluir filas debo usar un filtro normal o Resultado = SKIP.</span></label>
+              <div id="send-consent-box" class="view" hidden>
+                <label class="consent" for="send-consent"><input type="checkbox" id="send-consent"><span id="send-consent-text"></span></label>
+                <ul id="send-consent-rows"></ul>
+              </div>
+            </fieldset>
+            <p id="send-expiry" class="expiry ic ic--clock"></p>
+            <p id="send-gate-status" class="gate-status"></p>
+            <div class="buttons">
+              <button type="button" id="execute-send" class="btn btn--primary btn--send" disabled>Enviar correos</button>
+              <button type="button" id="cancel-send" class="btn btn--ghost">Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="step console" id="progress-section" hidden>
+        <div class="console__head">
+          <h2 id="console-title" tabindex="-1">Progreso y resultados</h2>
+        </div>
+        <div class="console__body">
+          <p id="progress-status" class="message" role="status" aria-live="polite"></p>
+          <div class="tiles">
+            <div class="tile"><span class="tile__label">Total</span><span id="count-total" class="tile__value">0</span></div>
+            <div class="tile"><span class="tile__label">Procesadas</span><span id="count-processed" class="tile__value">0</span></div>
+            <div class="tile"><span class="tile__label">Aceptadas por Gmail</span><span id="count-sent" class="tile__value">0</span></div>
+            <div class="tile"><span class="tile__label">Omitidas</span><span id="count-skipped" class="tile__value">0</span></div>
+            <div id="tile-review" class="tile"><span class="tile__label">Para revisar</span><span id="count-review" class="tile__value">0</span></div>
+            <div class="tile"><span class="tile__label">Pendientes</span><span id="count-pending" class="tile__value">0</span></div>
+          </div>
+          <p class="hint">Una fila aceptada por Gmail puede quedar además para revisar (por ejemplo, si se desplazó).</p>
+          <div class="progress-line">
+            <progress id="progress-bar" max="1" value="0"></progress>
+            <span id="progress-fraction" class="fraction">0/0</span>
+          </div>
+          <p id="progress-guidance" class="message error" role="alert" hidden></p>
+          <p id="hint-uncertain" class="hint" hidden><span>Antes de volver a enviar, revisá la hoja: no reenvíes filas que puedan haber salido.</span></p>
+          <p id="stopped-reason" class="message error" role="alert" hidden></p>
+          <div id="summary" class="view" hidden></div>
+          <p id="progress-truncated" class="hint" hidden>Se muestran solo las últimas filas; el resultado final las incluye todas.</p>
+          <table class="log">
+            <thead>
+              <tr><th>Fila</th><th>Destinatario</th><th>Resultado</th><th>Detalle</th></tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+          </table>
+          <div id="hint-review" class="card" hidden>
+            <p class="card__title ic ic--warn">Conciliá las filas ENVIANDO y REVISAR</p>
+            <ol>
+              <li>Leé la columna Detalle de la fila.</li>
+              <li>Buscá en Enviados un correo a esa dirección.</li>
+              <li>Si está, marcá la fila como enviada en Resultado.</li>
+              <li>Si no está, vaciá la celda Resultado.</li>
+              <li>Ante la duda, escribí SKIP.</li>
+            </ol>
+          </div>
+          <p id="hint-test-done" class="hint" hidden><span>Para enviarle el correo real al destinatario de la fila probada, vaciá la celda Resultado de esa fila (dejala en blanco) y elegí Revisar envío.</span></p>
+          <p id="hint-pending" class="hint" hidden><span>Siguen elegibles: volvé a Revisar envío.</span></p>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Panel único de Mail Merge ZB.
+      // Reglas: todo dato del servidor se inserta como texto (`textContent`,
+      // `new Option`); una operación de servidor a la vez por sección;
+      // `execute…` se llama una sola vez por token y nunca se reintenta
+      // (D-45); el progreso se sondea con `setTimeout` encadenado, una llamada
+      // por vez, hasta que `execute…` responde o falla (D-29). El servidor
+      // decide siempre: la sidebar solo pinta las vistas que recibe.
+      var MailMergePanel = (function () {
+        var PROGRESS_POLL_MS = 2000;
+        var MAX_TIMER_MS = 2147483647;
+        var GUIDANCE =
+          'No se pudo confirmar el resultado. Revisá la columna Resultado (ENVIANDO / REVISAR) antes de volver a enviar';
+        var WAITING = 'Esperando el inicio del envío…';
+
+        function byId(id) {
+          return document.getElementById(id);
+        }
+
+        var el = {
+          sheet: byId('sheet'),
+          draft: byId('draft'),
+          from: byId('from'),
+          replyTo: byId('reply-to'),
+          configMessage: byId('config-message'),
+          validationProgress: byId('validation-progress'),
+          revalidationProgress: byId('revalidation-progress'),
+          revalidate: byId('revalidate'),
+          validate: byId('validate'),
+          validationMessage: byId('validation-message'),
+          validationResult: byId('validation-result'),
+          validationLines: byId('validation-lines'),
+          testRow: byId('test-row'),
+          reviewTest: byId('review-test'),
+          reviewSend: byId('review-send'),
+          progressSection: byId('progress-section'),
+          progressStatus: byId('progress-status'),
+          progressBar: byId('progress-bar'),
+          progressFraction: byId('progress-fraction'),
+          tileReview: byId('tile-review'),
+          progressGuidance: byId('progress-guidance'),
+          stoppedReason: byId('stopped-reason'),
+          summary: byId('summary'),
+          truncated: byId('progress-truncated'),
+          resultsBody: byId('results-body'),
+          close: byId('close'),
+          skipTest: byId('skip-test'),
+          statusLive: byId('status-live'),
+          counts: {
+            total: byId('count-total'),
+            processed: byId('count-processed'),
+            sent: byId('count-sent'),
+            skipped: byId('count-skipped'),
+            review: byId('count-review'),
+            pending: byId('count-pending')
+          }
+        };
+
+        // Elementos de cada confirmación (prueba y envío).
+        var confirmUi = {
+          test: {
+            message: byId('test-message'),
+            box: byId('test-confirmation'),
+            view: byId('test-view'),
+            consentBox: byId('test-consent-box'),
+            consent: byId('test-consent'),
+            consentText: byId('test-consent-text'),
+            consentRows: byId('test-consent-rows'),
+            gate: byId('test-gate'),
+            expiry: byId('test-expiry'),
+            gateStatus: byId('test-gate-status'),
+            execute: byId('execute-test'),
+            cancel: byId('cancel-test')
+          },
+          send: {
+            message: byId('send-message'),
+            box: byId('send-confirmation'),
+            view: byId('send-view'),
+            consentBox: byId('send-consent-box'),
+            consent: byId('send-consent'),
+            consentText: byId('send-consent-text'),
+            consentRows: byId('send-consent-rows'),
+            gate: byId('send-gate'),
+            expiry: byId('send-expiry'),
+            gateStatus: byId('send-gate-status'),
+            execute: byId('execute-send'),
+            cancel: byId('cancel-send')
+          }
+        };
+
+        // Estado del cliente. `confirmations[kind]` = { token, view, used,
+        // expired, expiryTimer }; `run` = ejecución en curso o terminada.
+        // Los campos del panel lateral (estado del cliente
+        // (ampliación)") solo alimentan la presentación: fase, acordeón, riel.
+        var state = {
+          busy: { config: true, validation: false, test: false, send: false },
+          confirmations: { test: null, send: null },
+          run: null,
+          panel: null, // último PanelState recibido; null si getPanelState falló
+          validationStep: 1,
+          validatedKey: null,
+          lastValidation: null, // última ValidationView; se invalida al editar
+          lastResult: null, // último SendResultView ok; se borra al invalidar y en startRun()
+          transportFailed: false, // falla de transporte de execute… (D-45); se limpia en startRun()
+          openStep: 1 // 0 = ninguno; 1..4 = vista abierta; 5 = consola
+        };
+
+        // --- Utilidades de texto y DOM ---------------------------------------
+
+        function asText(value) {
+          return value === null || value === undefined ? '' : String(value);
+        }
+
+        function setText(node, value) {
+          node.textContent = asText(value);
+        }
+
+        // Clase de la fila por lista cerrada (D-55): el texto del servidor
+        // solo se compara, nunca forma parte de la clase.
+        function rowStatusClass(result) {
+          switch (asText(result)) {
+            case 'Email Sent':
+              return 'row row--sent';
+            case 'OMITIDA':
+              return 'row row--skipped';
+            case 'NO ENVIADA':
+              return 'row row--notsent';
+            case 'ENVIANDO':
+              return 'row row--sending';
+            case 'REVISAR':
+              return 'row row--review';
+            default:
+              return 'row row--neutral';
+          }
+        }
+
+        function displayResultLabel(result) {
+          switch (asText(result)) {
+            case 'Email Sent': return 'Enviado';
+            case 'OMITIDA': return 'Omitida';
+            case 'NO ENVIADA': return 'No enviada';
+            case 'ENVIANDO': return 'Enviando';
+            case 'REVISAR': return 'Requiere revisión';
+            case 'SKIP': return 'Excluida manualmente';
+            default: return asText(result);
+          }
+        }
+
+        function clear(node) {
+          while (node.firstChild) {
+            node.removeChild(node.firstChild);
+          }
+        }
+
+        function appendLine(container, text, className) {
+          var line = document.createElement('p');
+          line.textContent = asText(text);
+          if (className) {
+            line.className = className;
+          }
+          container.appendChild(line);
+          return line;
+        }
+
+        function appendList(container, items) {
+          var list = document.createElement('ul');
+          items.forEach(function (item) {
+            var entry = document.createElement('li');
+            entry.textContent = asText(item);
+            list.appendChild(entry);
+          });
+          container.appendChild(list);
+          return list;
+        }
+
+        // className completo a partir de una base y modificadores (D-50).
+        function setClass(node, base, mods) {
+          var names = [base];
+          Object.keys(mods || {}).forEach(function (key) {
+            if (mods[key]) {
+              names.push(key);
+            }
+          });
+          node.className = names.join(' ');
+        }
+
+        // Solo atributos aria-* y role (D-50).
+        function setAria(node, name, value) {
+          node.setAttribute(name, String(value));
+        }
+
+        function focusNode(node) {
+          node.focus();
+        }
+
+        function showMessage(node, text, kind) {
+          setText(node, text);
+          node.className = 'message' + (kind ? ' ' + kind : '');
+        }
+
+        function failureMessage(error) {
+          return error && error.message ? String(error.message) : asText(error);
+        }
+
+        function errorsText(errors) {
+          return (errors || []).map(asText).join('\n');
+        }
+
+        function list(value) {
+          return value && typeof value.length === 'number' ? value : [];
+        }
+
+        function count(value) {
+          return typeof value === 'number' && isFinite(value) ? value : 0;
+        }
+
+        function rowLine(row) {
+          var names = list(row.attachmentNames).map(asText);
+          return 'Fila ' + asText(row.rowNumber) + ' → ' + asText(row.email) + (names.length > 0 ? ': ' + names.join(', ') : '');
+        }
+
+        function overwriteLine(row) {
+          return 'fila ' + asText(row.rowNumber) + ' (' + list(row.columns).map(asText).join(', ') + ')';
+        }
+
+        function formatDate(text) {
+          var date = new Date(text);
+          return isNaN(date.getTime()) ? asText(text) : date.toLocaleString();
+        }
+
+        // "15:42" (hora local); vacío si la fecha es inválida.
+        function formatTime(iso) {
+          var date = new Date(iso);
+          if (isNaN(date.getTime())) {
+            return '';
+          }
+          var h = date.getHours();
+          var m = date.getMinutes();
+          return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+        }
+
+        // --- Habilitación de controles ---------------------------------------
+
+        function running() {
+          return Boolean(state.run && !state.run.done);
+        }
+
+        function liveConfirmation(kind) {
+          var confirmation = state.confirmations[kind];
+          return Boolean(confirmation && !confirmation.used && !confirmation.expired);
+        }
+
+        function canExecute(kind) {
+          var confirmation = state.confirmations[kind];
+          if (!liveConfirmation(kind) || !validationCurrent() || state.busy.config || state.busy.validation || state.busy.test || state.busy.send || running()) {
+            return false;
+          }
+          return (kind !== 'send' || byId('send-filter-ack').checked === true) &&
+            (!confirmation.view.consentRequired || confirmUi[kind].consent.checked === true);
+        }
+
+        // Qué compuerta falta para habilitar el envío; vacío sin confirmación
+        // viva o con el botón ya habilitable.
+        function gateStatus(kind) {
+          if (!liveConfirmation(kind)) {
+            return '';
+          }
+          var needAck = kind === 'send' && byId('send-filter-ack').checked !== true;
+          var needConsent = Boolean(state.confirmations[kind].view.consentRequired) && confirmUi[kind].consent.checked !== true;
+          if (needAck && needConsent) {
+            return 'Falta: marcar las 2 casillas';
+          }
+          if (needAck) {
+            return 'Falta: marcar la casilla de filtros';
+          }
+          return needConsent ? 'Falta: marcar el consentimiento' : '';
+        }
+
+        function refreshControls() {
+          var isRunning = running();
+          var configBusy = state.busy.config || state.busy.validation || state.busy.test || state.busy.send || isRunning;
+          el.sheet.disabled = configBusy;
+          el.draft.disabled = configBusy;
+          el.from.disabled = configBusy;
+          el.replyTo.disabled = configBusy;
+          el.validate.disabled = configBusy || !selectsFilled();
+          el.revalidate.disabled = el.validate.disabled;
+          byId('revalidate-actions').hidden = !state.lastValidation && state.validationStep !== 2;
+          el.validationProgress.hidden = !state.busy.validation || state.validationStep !== 1;
+          el.revalidationProgress.hidden = !state.busy.validation || state.validationStep !== 2;
+          setAria(el.validationResult, 'aria-busy', state.busy.validation ? 'true' : 'false');
+
+          el.testRow.disabled = state.busy.test || isRunning;
+          el.reviewTest.disabled = configBusy || liveConfirmation('test') || !reviewAllowed('test');
+          el.reviewSend.disabled = configBusy || liveConfirmation('send') || !reviewAllowed('send');
+
+          ['test', 'send'].forEach(function (kind) {
+            var ui = confirmUi[kind];
+            var confirmation = state.confirmations[kind];
+            ui.execute.disabled = !canExecute(kind);
+            ui.cancel.disabled = !confirmation || confirmation.used || state.busy[kind] || isRunning;
+            ui.consent.disabled = !liveConfirmation(kind) || isRunning;
+            setText(ui.gateStatus, gateStatus(kind));
+            if (kind === 'send') {
+              byId('send-filter-ack').disabled = !liveConfirmation(kind) || isRunning;
+            }
+          });
+          renderPhase();
+        }
+
+        // --- Command Center: fase, acordeón y riel (D-56, D-57) ---------------
+        // Solo presentación: nada de esto cambia el `disabled` de los botones
+        // de acción, que sale únicamente de las reglas de arriba.
+
+        var STEPS = [1, 2, 3, 4];
+        var STEP_TITLES = { 1: 'Configuración', 2: 'Validación', 3: 'Prueba', 4: 'Envío' };
+        // Paso abierto por defecto (5 = consola) y botón primario de cada fase.
+        var PHASE_STEP = {
+          'sin-configurar': 1,
+          bloqueada: 2,
+          lista: 3,
+          'revisando-prueba': 3,
+          'revisando-envio': 4,
+          enviando: 5,
+          terminada: 5,
+          incierta: 5
+        };
+        var PHASE_PRIMARY = {
+          'sin-configurar': 'validate',
+          bloqueada: 'revalidate',
+          lista: 'review-test',
+          'revisando-prueba': 'execute-test',
+          'revisando-envio': 'execute-send'
+        };
+        // Etapa actual del riel (5 = todas hechas).
+        var RAIL_CURRENT = {
+          'sin-configurar': 1,
+          bloqueada: 2,
+          lista: 3,
+          'revisando-prueba': 3,
+          'revisando-envio': 4,
+          enviando: 4,
+          terminada: 5,
+          incierta: 4
+        };
+        var ACTION_BUTTONS = ['validate', 'revalidate', 'review-test', 'review-send', 'skip-test'];
+        var SEND_BUTTONS = ['execute-test', 'execute-send'];
+        var CANCEL_BUTTONS = ['cancel-test', 'cancel-send'];
+        // Lista cerrada de ayudas `hint-*` (D-58); las ayudas contextuales se mantienen acotadas.
+        var HINT_IDS = ['hint-quota-unknown', 'hint-quota-short', 'hint-all-excluded', 'hint-overwrite', 'hint-review', 'hint-pending', 'hint-uncertain', 'hint-welcome', 'hint-no-drafts', 'hint-test-row', 'hint-test-done'];
+
+        var previousPhase = null;
+
+        function selectsFilled() {
+          return Boolean(el.sheet.value) && Boolean(el.draft.value) && Boolean(el.from.value);
+        }
+
+        function formInput() {
+          return { sheetId: el.sheet.value, draftId: el.draft.value, from: el.from.value,
+            replyTo: asText(el.replyTo.value).trim() };
+        }
+
+        function validationCurrent() {
+          return state.lastValidation !== null && state.validatedKey === JSON.stringify(formInput());
+        }
+
+        function reviewAllowed(kind) {
+          var view = state.lastValidation;
+          return validationCurrent() && view.configValid === true && list(view.globalErrors).length === 0 &&
+            count((view.counts || {}).valid) > 0 &&
+            (kind === 'test' || count((view.counts || {}).invalid) === 0);
+        }
+
+        // Fase de presentación.
+        function derivePhase(current) {
+          if (running()) {
+            return 'enviando';
+          }
+          if (liveConfirmation('send')) {
+            return 'revisando-envio';
+          }
+          if (liveConfirmation('test')) {
+            return 'revisando-prueba';
+          }
+          if (current.transportFailed) {
+            return 'incierta';
+          }
+          if (current.lastResult) {
+            return 'terminada';
+          }
+          if (!validationCurrent()) {
+            return 'sin-configurar';
+          }
+          var validation = current.lastValidation;
+          if (list(validation.globalErrors).length > 0 || count((validation.counts || {}).valid) === 0 ||
+              count((validation.counts || {}).invalid) > 0) {
+            return 'bloqueada';
+          }
+          return 'lista';
+        }
+
+        function renderOperationBanner() {
+          var text = '';
+          var label = '';
+          if (liveConfirmation('send') && byId('step-4-body').hidden) {
+            text = 'Confirmación de envío pendiente';
+            label = 'Ver confirmación';
+          } else if (liveConfirmation('test') && byId('step-3-body').hidden) {
+            text = 'Confirmación de prueba pendiente';
+            label = 'Ver confirmación';
+          } else if (running() && state.openStep !== 5) {
+            text = state.run.kind === 'test' ? 'Prueba en curso · el progreso sigue activo' : 'Envío en curso · el progreso sigue activo';
+            label = 'Ver progreso';
+          }
+          byId('operation-banner').hidden = text === '';
+          setText(byId('operation-banner-text'), text);
+          setText(byId('operation-banner-action'), label);
+        }
+
+        function openStep(n, moveFocus) {
+          state.openStep = n;
+          STEPS.forEach(function (i) {
+            var toggle = byId('step-' + i + '-toggle');
+            var open = i === n;
+            byId('step-' + i + '-body').hidden = !open;
+            setAria(toggle, 'aria-expanded', open ? 'true' : 'false');
+            setClass(toggle, 'step__toggle', { 'is-open': open });
+          });
+          renderRail(derivePhase(state));
+          renderOperationBanner();
+          if (moveFocus && n > 0) {
+            var target = byId(n <= 4 ? 'step-' + n + '-toggle' : 'console-title');
+            if (n === 3 && liveConfirmation('test')) {
+              target = byId('test-gate');
+            } else if (n === 4 && liveConfirmation('send')) {
+              target = byId('send-gate');
+            }
+            focusNode(target);
+          }
+        }
+
+        function toggleStep(n) {
+          openStep(byId('step-' + n + '-body').hidden ? n : 0, false);
+        }
+
+        // Regla de apertura automática: entrar a una revisión o a una ejecución
+        // abre su paso; al salir de ellas (cancelar, vencer, rechazo) queda
+        // abierto el paso de origen, salvo que la ejecución termine o quede
+        // incierta, que abren la consola.
+        function shouldAutoOpen(prev, next) {
+          if (prev === next) {
+            return false;
+          }
+          if (next === 'enviando' || next === 'revisando-envio') {
+            return true;
+          }
+          if (next === 'revisando-prueba') {
+            return prev !== 'revisando-envio';
+          }
+          if (prev === 'enviando') {
+            return next === 'terminada' || next === 'incierta';
+          }
+          return prev !== 'revisando-prueba' && prev !== 'revisando-envio';
+        }
+
+        function correos(n) {
+          return n === 1 ? '1 correo' : n + ' correos';
+        }
+
+        function confirmationExpired(kind) {
+          var confirmation = state.confirmations[kind];
+          return Boolean(confirmation && confirmation.expired && !confirmation.used);
+        }
+
+        function runOf(kind) {
+          return state.run && state.run.kind === kind ? state.run : null;
+        }
+
+        // Chip, tono y resumen de cada paso.
+        function stepStatus(n, phase) {
+          if (n === 1) {
+            var ready = validationCurrent() && state.lastValidation.configValid === true;
+            return {
+              chip: ready ? 'Lista' : 'Pendiente',
+              tone: ready ? 'ok' : 'muted',
+              summary: ready ? asText(state.lastValidation.sheetName) : ''
+            };
+          }
+          if (n === 2) {
+            if (state.busy.validation) {
+              return { chip: 'Validando', tone: 'warn', summary: '' };
+            }
+            var validation = state.lastValidation;
+            if (!validation) {
+              return { chip: 'Pendiente', tone: 'muted', summary: '' };
+            }
+            if (list(validation.globalErrors).length > 0) {
+              return { chip: 'Bloqueada', tone: 'danger', summary: '' };
+            }
+            var counts = validation.counts || {};
+            var summary = count(counts.valid) + ' elegibles · ' + count(counts.invalid) + ' errores';
+            if (count(counts.valid) === 0 || count(counts.invalid) > 0) {
+              return { chip: 'Bloqueada', tone: 'danger', summary: summary };
+            }
+            return { chip: 'Lista', tone: 'ok', summary: summary };
+          }
+          var kind = n === 3 ? 'test' : 'send';
+          var run = runOf(kind);
+          if (liveConfirmation(kind)) {
+            var view = state.confirmations[kind].view;
+            return { chip: 'Revisión', tone: 'warn', summary: kind === 'send' ? correos(count(view.count)) : '' };
+          }
+          if (confirmationExpired(kind)) {
+            return { chip: 'Vencida', tone: 'danger', summary: '' };
+          }
+          if (run && running()) {
+            return { chip: 'Enviando', tone: 'live', summary: kind === 'send' ? correos(count(run.view.count)) : '' };
+          }
+          if (run && state.transportFailed) {
+            return { chip: 'Revisión', tone: 'warn', summary: '' };
+          }
+          if (run && state.lastResult) {
+            var result = state.lastResult;
+            if (kind === 'send') {
+              return { chip: 'Hecha', tone: 'ok', summary: correos(count((result.counts || {}).sent)) };
+            }
+            var sent = list(result.rows).filter(function (row) {
+              return asText(row.result) === 'Email Sent';
+            })[0];
+            return { chip: 'Hecha', tone: 'ok', summary: sent ? 'fila ' + asText(sent.rowNumber) + ' enviada' : '' };
+          }
+          return { chip: 'Pendiente', tone: 'muted', summary: '' };
+        }
+
+        function renderRail(phase) {
+          var progressStep = RAIL_CURRENT[phase];
+          var current = state.openStep >= 1 && state.openStep <= 4 ? state.openStep : progressStep;
+          STEPS.forEach(function (i) {
+            var dot = byId('rail-' + i);
+            setClass(dot, 'rail__dot', {
+              'is-done': i < progressStep && i !== current,
+              'is-current': i === current,
+              'is-locked': i > progressStep && i !== current
+            });
+            if (i === current) {
+              setAria(dot, 'aria-current', 'step');
+            } else {
+              dot.removeAttribute('aria-current');
+            }
+            var status = stepStatus(i, phase);
+            setText(byId('step-' + i + '-chip'), status.chip);
+            var mods = {};
+            mods['chip--' + status.tone] = true;
+            setClass(byId('step-' + i + '-chip'), 'chip', mods);
+            setText(byId('step-' + i + '-summary'), status.summary);
+          });
+        }
+
+        function renderButtons(phase) {
+          var primary = PHASE_PRIMARY[phase] || null;
+          ACTION_BUTTONS.forEach(function (id) {
+            setClass(byId(id), 'btn', { 'btn--primary': id === primary });
+          });
+          SEND_BUTTONS.forEach(function (id) {
+            setClass(byId(id), 'btn', { 'btn--primary': id === primary, 'btn--send': true });
+          });
+          CANCEL_BUTTONS.forEach(function (id) {
+            setClass(byId(id), 'btn', { 'btn--ghost': true });
+          });
+          el.skipTest.hidden = phase !== 'lista';
+        }
+
+        function announcement(phase) {
+          var run = state.run;
+          switch (phase) {
+            case 'revisando-prueba':
+              return 'Confirmación de prueba lista';
+            case 'revisando-envio':
+              return 'Confirmación lista: ' + count(state.confirmations.send.view.count) + ' destinatarios';
+            case 'enviando':
+              return run && run.kind === 'test' ? 'Prueba en curso' : 'Envío en curso';
+            case 'terminada':
+              return run && run.kind === 'test' ? 'Prueba terminada' : 'Envío terminado';
+            case 'incierta':
+              return 'Resultado incierto: revisá la columna Resultado antes de volver a enviar';
+            default:
+              return 'Paso ' + PHASE_STEP[phase] + ': ' + STEP_TITLES[PHASE_STEP[phase]];
+          }
+        }
+
+        // Ayudas contextuales (D-58): ids `hint-*` visibles para la fase.
+        function hintsFor(phase, data) {
+          var visible = [];
+          if (data.panel !== null) {
+            if (phase === 'sin-configurar' && data.panel.current === null) {
+              visible.push('hint-welcome');
+            }
+            if (list(data.panel.drafts).length === 0) {
+              visible.push('hint-no-drafts');
+            }
+          }
+          if (phase === 'lista' && data.validation && list(data.validation.rows).length > 0) {
+            visible.push('hint-test-row');
+          }
+          var validation = data.validation;
+          if (validation && list(validation.globalErrors).length === 0) {
+            var counts = validation.counts || {};
+            if (validation.quotaRemaining === null) {
+              visible.push('hint-quota-unknown');
+            }
+            if (typeof validation.quotaRemaining === 'number' && validation.quotaRemaining < count(counts.valid)) {
+              visible.push('hint-quota-short');
+            }
+            if (count(counts.valid) === 0 && count(counts.excluded) > 0 && list(validation.globalErrors).length === 0) {
+              visible.push('hint-all-excluded');
+            }
+            if (list(validation.overwriteRows).length > 0) {
+              visible.push('hint-overwrite');
+            }
+          }
+          if (phase === 'terminada' && data.result) {
+            var resultCounts = data.result.counts || {};
+            if (count(resultCounts.review) > 0) {
+              visible.push('hint-review');
+            }
+            if (count(resultCounts.pending) > 0) {
+              visible.push('hint-pending');
+            }
+          }
+          if (phase === 'incierta') {
+            visible.push('hint-uncertain');
+          }
+          if (phase === 'terminada' && data.run && data.run.kind === 'test') {
+            visible.push('hint-test-done');
+          }
+          return visible;
+        }
+
+        // Solo números: las direcciones ya figuran en Validación y en la confirmación.
+        function renderTestRowList() {
+          var rows = state.lastValidation ? list(state.lastValidation.rows) : [];
+          var shown = rows.slice(0, 5).map(function (row) {
+            return asText(row.rowNumber);
+          });
+          var more = Math.max(0, rows.length - 5) + (state.lastValidation ? count(state.lastValidation.moreRows) : 0);
+          setText(byId('hint-test-row-list'), shown.join(', ') + (more > 0 ? ' y ' + more + ' más' : ''));
+        }
+
+        function renderHints(phase) {
+          var visible = hintsFor(phase, {
+            panel: state.panel,
+            validation: state.lastValidation,
+            result: state.lastResult,
+            run: state.run,
+            sendView: liveConfirmation('send') ? state.confirmations.send.view : null
+          });
+          HINT_IDS.forEach(function (id) {
+            byId(id).hidden = visible.indexOf(id) === -1;
+          });
+          renderTestRowList();
+        }
+
+        function renderPhase() {
+          var phase = derivePhase(state);
+          renderRail(phase);
+          renderButtons(phase);
+          renderHints(phase);
+          var prev = previousPhase;
+          previousPhase = phase;
+          if (phase !== prev) {
+            setText(el.statusLive, announcement(phase));
+          }
+          if (shouldAutoOpen(prev, phase)) {
+            openStep(PHASE_STEP[phase], true);
+          } else {
+            renderOperationBanner();
+          }
+        }
+
+        // --- Campaña ----------------------------------------------------------
+
+        // Rellena un select con una opción vacía inicial y preselecciona
+        // `currentValue` si está entre las opciones.
+        function fillSelect(select, items, currentValue) {
+          clear(select);
+          select.add(new Option('Elegí una opción…', ''));
+          var wanted = currentValue === null || currentValue === undefined ? null : String(currentValue);
+          var found = false;
+          items.forEach(function (item) {
+            select.add(new Option(item.text, item.value));
+            if (wanted !== null && item.value === wanted) {
+              found = true;
+            }
+          });
+          select.value = found ? wanted : '';
+        }
+
+        function onPanelState(panel) {
+          var current = (panel && panel.current) || {};
+          fillSelect(el.sheet, list(panel && panel.sheets).map(function (sheet) {
+            return { value: asText(sheet.id), text: asText(sheet.name) };
+          }), current.sheetId);
+          var drafts = list(panel && panel.drafts);
+          fillSelect(el.draft, drafts.map(function (draft) {
+            return { value: asText(draft.id), text: (asText(draft.subject) || '(sin asunto)') + ' — ' + formatDate(draft.date) };
+          }), current.draftId);
+          fillSelect(el.from, list(panel && panel.senders).map(function (sender) {
+            return { value: asText(sender), text: asText(sender) };
+          }), current.from);
+          el.replyTo.value = asText(current.replyTo);
+          state.panel = panel || null;
+          state.busy.config = false;
+          if (drafts.length === 0) {
+            showMessage(el.configMessage, 'No hay borradores en tu cuenta de Gmail. Creá uno y volvé a abrir el panel.', 'error');
+          } else {
+            showMessage(el.configMessage, '', '');
+          }
+          refreshControls();
+        }
+
+        function loadPanel() {
+          state.busy.config = true;
+          refreshControls();
+          showMessage(el.configMessage, 'Cargando opciones…', '');
+          google.script.run
+            .withSuccessHandler(onPanelState)
+            .withFailureHandler(function (error) {
+              state.busy.config = false;
+              state.panel = null;
+              showMessage(el.configMessage, failureMessage(error), 'error');
+              refreshControls();
+            })
+            .getPanelState();
+        }
+
+        // Ancho discreto de un segmento de la barra: `w-0` … `w-10` en décimos.
+        function meterWidth(n, total) {
+          return 'w-' + (total > 0 ? Math.round((10 * n) / total) : 0);
+        }
+
+        function renderMeter(counts) {
+          var valid = count(counts.valid);
+          var invalid = count(counts.invalid);
+          var excluded = count(counts.excluded);
+          var total = valid + invalid + excluded;
+          [
+            ['meter-valid', 'meter__seg meter__seg--valid', valid],
+            ['meter-invalid', 'meter__seg meter__seg--invalid', invalid],
+            ['meter-excluded', 'meter__seg meter__seg--excluded', excluded]
+          ].forEach(function (segment) {
+            var node = byId(segment[0]);
+            node.className = segment[1] + ' ' + meterWidth(segment[2], total);
+            setText(node, segment[2]);
+          });
+        }
+
+        // Grupo plegable: el contenido va en `group-*` (que se vacía) y el
+        // botón `toggle-*` solo cambia su conteo; un grupo sin contenido
+        // oculta también su botón. Siempre nace en su estado por defecto.
+        function resetGroup(name, total, open) {
+          var toggle = byId('toggle-' + name);
+          var group = byId('group-' + name);
+          setText(byId('toggle-' + name + '-count'), total);
+          toggle.hidden = total === 0;
+          group.hidden = total === 0 || !open;
+          setAria(toggle, 'aria-expanded', open ? 'true' : 'false');
+          return group;
+        }
+
+        function toggleGroup(name) {
+          var toggle = byId('toggle-' + name);
+          var open = toggle.getAttribute('aria-expanded') !== 'true';
+          setAria(toggle, 'aria-expanded', open ? 'true' : 'false');
+          byId('group-' + name).hidden = !open;
+        }
+
+        function renderValidation(view) {
+          // `validation-result` es marcado estático (tiles, barra, grupos): solo
+          // se vacían `validation-lines` y los `group-*`, nunca el contenedor.
+          var lines = el.validationLines;
+          clear(lines);
+          ['excluded', 'invalid', 'rows'].forEach(function (name) {
+            clear(byId('group-' + name));
+          });
+          view = view || {};
+          state.lastValidation = view;
+
+          var globalErrors = list(view.globalErrors);
+          if (globalErrors.length > 0) {
+            el.validationResult.hidden = true;
+            showMessage(el.validationMessage, globalErrors.map(asText).join('\n'), 'error');
+            return;
+          }
+
+          var counts = view.counts || {};
+          var quotaKnown = typeof view.quotaRemaining === 'number';
+          setText(byId('tile-valid-value'), count(counts.valid));
+          setText(byId('tile-invalid-value'), count(counts.invalid));
+          setText(byId('tile-excluded-value'), count(counts.excluded));
+          setText(byId('tile-quota-value'), quotaKnown ? view.quotaRemaining : 'no disponible');
+          setText(byId('hint-quota-short-n'), quotaKnown ? view.quotaRemaining : '');
+          renderMeter(counts);
+
+          var common = list(view.commonAttachments).map(asText);
+          if (common.length > 0) {
+            appendLine(lines, 'Adjuntos del borrador (para todas las filas): ' + common.join(', '));
+          }
+          var overwrite = list(view.overwriteRows);
+          if (overwrite.length > 0) {
+            appendLine(
+              lines,
+              'El envío reemplazará Fecha o Detalle en estas filas:',
+              'warning'
+            );
+            appendList(lines, overwrite.map(overwriteLine));
+          }
+
+          var excluded = list(view.excludedByReason);
+          var excludedGroup = resetGroup('excluded', excluded.length > 0 ? count(counts.excluded) : 0, false);
+          if (excluded.length > 0) {
+            appendList(excludedGroup, excluded.map(function (item) {
+              return asText(item.reason) + ': ' + count(item.count);
+            }));
+          }
+          var rows = list(view.rows);
+          var rowsGroup = resetGroup('rows', rows.length > 0 ? count(counts.valid) : 0, false);
+          if (rows.length > 0) {
+            appendList(rowsGroup, rows.map(rowLine));
+          }
+          if (count(view.moreRows) > 0) {
+            appendLine(rowsGroup, 'y ' + count(view.moreRows) + ' filas más');
+          }
+          var invalid = list(view.invalidRows);
+          var invalidGroup = resetGroup('invalid', invalid.length > 0 ? count(counts.invalid) : 0, true);
+          if (invalid.length > 0) {
+            appendList(invalidGroup, invalid.map(function (row) {
+              return 'Fila ' + asText(row.rowNumber) + ': ' + list(row.reasons).map(asText).join('; ');
+            }));
+          }
+          if (count(view.moreInvalid) > 0) {
+            appendLine(invalidGroup, 'y ' + count(view.moreInvalid) + ' filas más con errores');
+          }
+          el.validationResult.hidden = false;
+          var invalidCount = count(counts.invalid);
+          var invalidPending = invalidCount > 0;
+          var issueText = invalidPending
+            ? 'Hay ' + invalidCount + (invalidCount === 1 ? ' fila con errores. Corregila o marcá' : ' filas con errores. Corregilas o marcá') +
+              ' Resultado = SKIP y volvé a validar antes de enviar.'
+            : count(counts.valid) === 0 && count(counts.excluded) === 0 ? 'No hay filas para enviar. Agregá datos y volvé a validar.' : '';
+          showMessage(el.validationMessage, issueText, issueText ? 'error' : '');
+        }
+
+        function invalidateValidation() {
+          state.lastValidation = null;
+          state.validatedKey = null;
+          showMessage(el.validationMessage, '', '');
+          state.lastResult = null;
+          el.validationResult.hidden = true;
+          ['test', 'send'].forEach(dropConfirmation);
+        }
+
+        // Tanto Validar como Volver a validar ejecutan el preflight completo
+        // desde cero; no reutilizan la ValidationView anterior.
+        function runValidation(step) {
+          if (state.busy.config || state.busy.validation || state.busy.test || state.busy.send || running() || !selectsFilled()) {
+            return;
+          }
+          var input = formInput();
+          invalidateValidation();
+          state.validationStep = step === 2 ? 2 : 1;
+          state.busy.validation = true;
+          refreshControls();
+          openStep(state.validationStep, false);
+          var message = state.validationStep === 2 ? el.validationMessage : el.configMessage;
+          showMessage(el.configMessage, '', '');
+          showMessage(message, 'Validando…', '');
+          google.script.run
+            .withSuccessHandler(function (view) {
+              state.busy.validation = false;
+              showMessage(message, '', '');
+              if (JSON.stringify(input) === JSON.stringify(formInput())) {
+                state.validatedKey = JSON.stringify(input);
+                renderValidation(view);
+                if (view && view.configValid === true && state.panel) {
+                  state.panel.current = input;
+                }
+                showMessage(el.configMessage, '', '');
+              } else {
+                showMessage(message, 'La configuración cambió. Volvé a validar.', 'error');
+              }
+              refreshControls();
+            })
+            .withFailureHandler(function (error) {
+              state.busy.validation = false;
+              showMessage(message, failureMessage(error), 'error');
+              refreshControls();
+            })
+            .validateCampaign(input);
+        }
+
+        // --- Confirmaciones (prueba y envío) ----------------------------------
+
+        // Par etiqueta/valor del resumen (lista de definición).
+        function appendPair(pairs, label, value) {
+          var term = document.createElement('dt');
+          term.textContent = label;
+          var detail = document.createElement('dd');
+          detail.textContent = asText(value);
+          pairs.appendChild(term);
+          pairs.appendChild(detail);
+        }
+
+        function renderConfirmation(kind, view) {
+          var ui = confirmUi[kind];
+          clear(ui.view);
+          var card = document.createElement('div');
+          card.className = 'card';
+          appendLine(card, view.warning, 'warning');
+          ui.view.appendChild(card);
+          if (kind === 'test') {
+            appendLine(ui.view, 'Para: ' + asText(view.to), 'recipient-line');
+          }
+          var pairs = document.createElement('dl');
+          pairs.className = 'pairs';
+          appendPair(pairs, 'Pestaña', view.sheetName);
+          appendPair(pairs, 'Asunto', view.subject);
+          appendPair(pairs, 'Remitente', view.from);
+          if (view.replyTo) {
+            appendPair(pairs, 'Responder a', view.replyTo);
+          }
+          ui.view.appendChild(pairs);
+          var common = list(view.commonAttachments).map(asText);
+          if (common.length > 0) {
+            appendLine(ui.view, 'Adjuntos del borrador (para todas las filas)', 'list-title');
+            var chips = document.createElement('div');
+            chips.className = 'chips';
+            common.forEach(function (name) {
+              var chip = document.createElement('span');
+              chip.className = 'chip';
+              chip.textContent = name;
+              chips.appendChild(chip);
+            });
+            ui.view.appendChild(chips);
+          }
+          appendLine(ui.view, 'Destinatarios (' + count(view.count) + ')', 'list-title');
+          appendList(ui.view, list(view.rows).map(rowLine));
+          appendLine(ui.view, '── fin de la lista (' + count(view.count) + ') ──', 'list-end');
+          var time = formatTime(view.expiresAtIso);
+          setText(ui.expiry, time === '' ? 'Vence en 10 min' : 'Vence a las ' + time + ' (10 min)');
+
+          ui.consent.checked = false;
+          if (kind === 'send') { byId('send-filter-ack').checked = false; }
+          clear(ui.consentRows);
+          if (view.consentRequired) {
+            setText(ui.consentText, view.consentText);
+            list(view.overwriteRows).forEach(function (row) {
+              var entry = document.createElement('li');
+              entry.textContent = overwriteLine(row);
+              ui.consentRows.appendChild(entry);
+            });
+            ui.consentBox.hidden = false;
+          } else {
+            setText(ui.consentText, '');
+            ui.consentBox.hidden = true;
+          }
+          ui.execute.textContent =
+            kind === 'test' ? 'Enviar prueba' : count(view.count) === 1 ? 'Enviar 1 correo' : 'Enviar ' + count(view.count) + ' correos';
+          ui.box.hidden = false;
+        }
+
+        function clearExpiry(confirmation) {
+          if (confirmation && confirmation.expiryTimer !== null) {
+            clearTimeout(confirmation.expiryTimer);
+            confirmation.expiryTimer = null;
+          }
+        }
+
+        // Quita la confirmación del panel (sin llamar al servidor).
+        function dropConfirmation(kind) {
+          var confirmation = state.confirmations[kind];
+          clearExpiry(confirmation);
+          state.confirmations[kind] = null;
+          var ui = confirmUi[kind];
+          ui.box.hidden = true;
+          ui.consent.checked = false;
+          if (kind === 'send') { byId('send-filter-ack').checked = false; }
+          clear(ui.view);
+          setText(ui.expiry, '');
+        }
+
+        // Comodidad: al vencer `expiresAtIso` el botón se deshabilita; el
+        // servidor rechaza igual una confirmación vencida.
+        function scheduleExpiry(kind, confirmation) {
+          var deadline = Date.parse(asText(confirmation.view.expiresAtIso));
+          var delay = isNaN(deadline) ? 0 : Math.min(Math.max(deadline - Date.now(), 0), MAX_TIMER_MS);
+          confirmation.expiryTimer = setTimeout(function () {
+            confirmation.expiryTimer = null;
+            if (state.confirmations[kind] !== confirmation || confirmation.used) {
+              return;
+            }
+            confirmation.expired = true;
+            confirmUi[kind].consent.checked = false;
+            if (kind === 'send') { byId('send-filter-ack').checked = false; }
+            showMessage(confirmUi[kind].message, 'La confirmación venció; volvé a revisar.', 'error');
+            refreshControls();
+          }, delay);
+        }
+
+        function review(kind) {
+          if (state.busy.config || state.busy.validation || state.busy.test || state.busy.send || running() || liveConfirmation(kind) || !reviewAllowed(kind)) {
+            return;
+          }
+          var ui = confirmUi[kind];
+          var rowNumber = '';
+          if (kind === 'test') {
+            rowNumber = asText(el.testRow.value).trim();
+            if (rowNumber === '') {
+              showMessage(ui.message, 'Indicá el número de fila a probar (2 o mayor).', 'error');
+              return;
+            }
+          }
+          if (state.confirmations[kind]) {
+            dropConfirmation(kind); // vencida: su entrada en la caché también venció
+          }
+          var input = formInput();
+          state.busy[kind] = true;
+          refreshControls();
+          showMessage(ui.message, 'Revisando…', '');
+          var runner = google.script.run
+            .withSuccessHandler(function (response) {
+              state.busy[kind] = false;
+              if (!validationCurrent() || JSON.stringify(input) !== JSON.stringify(formInput())) {
+                showMessage(ui.message, 'La configuración cambió. Volvé a validar.', 'error');
+                refreshControls();
+                return;
+              }
+              if (!response || !response.ok || !response.token || !response.view) {
+                showMessage(ui.message, errorsText(response && response.errors) || 'No se pudo preparar la confirmación.', 'error');
+                refreshControls();
+                return;
+              }
+              var confirmation = {
+                token: asText(response.token),
+                view: response.view,
+                used: false,
+                expired: false,
+                expiryTimer: null
+              };
+              state.confirmations[kind] = confirmation;
+              renderConfirmation(kind, response.view);
+              scheduleExpiry(kind, confirmation);
+              showMessage(ui.message, '', ''); // el aviso y la lista de confirmación ya son visibles
+              refreshControls();
+            })
+            .withFailureHandler(function (error) {
+              state.busy[kind] = false;
+              showMessage(ui.message, failureMessage(error), 'error');
+              refreshControls();
+            });
+          if (kind === 'test') {
+            runner.prepareTestSend(rowNumber, input);
+          } else {
+            runner.prepareSendPending(input);
+          }
+        }
+
+        function cancel(kind) {
+          var confirmation = state.confirmations[kind];
+          if (!confirmation || confirmation.used || state.busy[kind] || running()) {
+            return;
+          }
+          var ui = confirmUi[kind];
+          var token = confirmation.token;
+          dropConfirmation(kind);
+          state.busy[kind] = true;
+          refreshControls();
+          google.script.run
+            .withSuccessHandler(function () {
+              state.busy[kind] = false;
+              showMessage(ui.message, 'Confirmación cancelada; no se envió nada.', '');
+              refreshControls();
+            })
+            .withFailureHandler(function () {
+              state.busy[kind] = false;
+              showMessage(ui.message, 'Confirmación descartada; no se envió nada y vence sola en 10 minutos.', '');
+              refreshControls();
+            })
+            .cancelConfirmation(token);
+        }
+
+        // --- Ejecución y progreso ---------------------------------------------
+
+        function setCounters(counts) {
+          var source = counts || {};
+          ['total', 'processed', 'sent', 'skipped', 'review', 'pending'].forEach(function (key) {
+            setText(el.counts[key], count(source[key]));
+          });
+          el.progressBar.max = count(source.total) > 0 ? count(source.total) : 1;
+          el.progressBar.value = count(source.processed);
+          setText(el.progressFraction, count(source.processed) + '/' + count(source.total));
+          setClass(el.tileReview, 'tile', { 'tile--warn': count(source.review) > 0 });
+        }
+
+        function renderRows(rows, recipientOf) {
+          clear(el.resultsBody);
+          list(rows).forEach(function (row) {
+            var tr = document.createElement('tr');
+            tr.className = rowStatusClass(row.result);
+            [asText(row.rowNumber), recipientOf(row), displayResultLabel(row.result), asText(row.detail)].forEach(function (value) {
+              var td = document.createElement('td');
+              td.textContent = value;
+              tr.appendChild(td);
+            });
+            el.resultsBody.appendChild(tr);
+          });
+        }
+
+        function setStoppedReason(reason) {
+          var text = asText(reason);
+          setText(el.stoppedReason, text === '' ? '' : 'Motivo de corte: ' + text);
+          el.stoppedReason.hidden = text === '';
+        }
+
+        // El progreso en caché no trae direcciones (D-46): el destinatario sale
+        // de la ConfirmationView vigente (en la prueba, `view.to`).
+        function progressRecipient(run) {
+          return function (row) {
+            if (run.kind === 'test') {
+              return asText(run.view.to);
+            }
+            return Object.prototype.hasOwnProperty.call(run.recipients, String(row.rowNumber))
+              ? run.recipients[String(row.rowNumber)]
+              : '';
+          };
+        }
+
+        function startRun(kind, confirmation) {
+          var recipients = {};
+          list(confirmation.view.rows).forEach(function (row) {
+            recipients[String(row.rowNumber)] = asText(row.email);
+          });
+          var run = {
+            kind: kind,
+            token: confirmation.token,
+            view: confirmation.view,
+            recipients: recipients,
+            done: false,
+            pollTimer: null,
+            polling: false,
+            announced: null // último `processed` anunciado en status-live
+          };
+          state.run = run;
+          setCounters({ total: count(confirmation.view.count), pending: count(confirmation.view.count) });
+          clear(el.resultsBody);
+          clear(el.summary);
+          setStoppedReason('');
+          el.truncated.hidden = true;
+          el.progressGuidance.hidden = true;
+          setText(el.progressGuidance, '');
+          state.transportFailed = false; // la guía de D-45 se oculta aquí
+          state.lastResult = null;
+          setText(el.progressStatus, kind === 'test' ? 'Prueba solicitada; esperando al servidor…' : 'Envío solicitado; esperando al servidor…');
+          el.progressSection.hidden = false;
+          return run;
+        }
+
+        function schedulePoll(run) {
+          if (run.done || run.polling || run.pollTimer !== null) {
+            return;
+          }
+          run.pollTimer = setTimeout(function () {
+            run.pollTimer = null;
+            pollProgress(run);
+          }, PROGRESS_POLL_MS);
+        }
+
+        function pollProgress(run) {
+          if (run.done) {
+            return;
+          }
+          run.polling = true;
+          google.script.run
+            .withSuccessHandler(function (response) {
+              run.polling = false;
+              if (run.done) {
+                return;
+              }
+              renderProgress(run, response);
+              schedulePoll(run);
+            })
+            .withFailureHandler(function () {
+              run.polling = false;
+              if (run.done) {
+                return;
+              }
+              schedulePoll(run); // el progreso es informativo: se sigue sondeando
+            })
+            .getSendProgress(run.token);
+        }
+
+        function renderProgress(run, response) {
+          if (!response || !response.found || !response.progress) {
+            setText(el.progressStatus, WAITING);
+            return;
+          }
+          var progress = response.progress;
+          setText(el.progressStatus, progress.state === 'TERMINADO' ? 'El envío terminó; esperando el resultado final…' : 'Enviando…');
+          setCounters(progress.counts);
+          var processed = count((progress.counts || {}).processed);
+          if (processed !== run.announced) {
+            run.announced = processed;
+            setText(el.statusLive, 'Enviando: ' + processed + ' de ' + count((progress.counts || {}).total));
+          }
+          renderRows(progress.rows, progressRecipient(run));
+          el.truncated.hidden = progress.rowsTruncated !== true;
+          setStoppedReason(progress.stoppedReason);
+        }
+
+        function stopRun(run) {
+          run.done = true;
+          if (run.pollTimer !== null) {
+            clearTimeout(run.pollTimer);
+            run.pollTimer = null;
+          }
+        }
+
+        function onRunFinished(run, result) {
+          if (run.done) {
+            return;
+          }
+          stopRun(run);
+          var ui = confirmUi[run.kind];
+          dropConfirmation(run.kind);
+          result = result || {};
+          if (!result.ok) {
+            // Nada se envió (confirmación rechazada, lock no disponible…):
+            // vuelve al estado inicial; enviar exige revisar de nuevo.
+            el.progressSection.hidden = true;
+            var lines = list(result.summaryLines).map(asText);
+            showMessage(ui.message, lines.length > 0 ? lines.join('\n') : asText(result.stoppedReason) || 'No se envió nada.', 'error');
+            refreshControls();
+            setText(
+              el.statusLive,
+              (run.kind === 'test' ? 'Prueba rechazada: ' : 'Envío rechazado: ') + (lines[0] || asText(result.stoppedReason) || 'No se envió nada.')
+            );
+            openStep(run.kind === 'test' ? 3 : 4, true); // el motivo queda a la vista
+            return;
+          }
+          state.lastResult = result;
+          setText(el.progressStatus, run.kind === 'test' ? 'Prueba terminada.' : 'Envío terminado.');
+          setCounters(result.counts);
+          renderRows(result.rows, function (row) {
+            return asText(row.recipient);
+          });
+          el.truncated.hidden = true;
+          setStoppedReason(result.stoppedReason);
+          clear(el.summary); // conteos e incidencias ya se muestran en tarjetas, filas y motivo de corte
+          showMessage(ui.message, 'Terminado; revisá el resultado en "Progreso y resultados".', 'ok');
+          refreshControls();
+        }
+
+        // Falla de transporte: el resultado es incierto. Se conserva el último
+        // progreso conocido, se muestra la guía de D-45 y nunca se reintenta.
+        function onRunFailed(run) {
+          if (run.done) {
+            return;
+          }
+          stopRun(run);
+          dropConfirmation(run.kind);
+          setText(el.progressStatus, 'Sin respuesta del servidor.');
+          setText(el.progressGuidance, GUIDANCE);
+          el.progressGuidance.hidden = false;
+          state.transportFailed = true;
+          refreshControls();
+        }
+
+        function execute(kind) {
+          if (!canExecute(kind)) {
+            return;
+          }
+          var confirmation = state.confirmations[kind];
+          confirmation.used = true; // una sola llamada por token (D-45)
+          clearExpiry(confirmation);
+          var overwriteConsent = confirmUi[kind].consent.checked === true;
+          var token = confirmation.token;
+          var run = startRun(kind, confirmation);
+          refreshControls();
+          var runner = google.script.run
+            .withSuccessHandler(function (result) {
+              onRunFinished(run, result);
+            })
+            .withFailureHandler(function () {
+              onRunFailed(run);
+            });
+          if (kind === 'test') {
+            runner.executeTestSend(token, overwriteConsent);
+          } else {
+            runner.executeSendPending(token, overwriteConsent, byId('send-filter-ack').checked === true);
+          }
+          schedulePoll(run);
+        }
+
+        // --- Eventos ----------------------------------------------------------
+
+        byId('send-filter-ack').addEventListener('change', refreshControls);
+        el.validate.addEventListener('click', function () { runValidation(1); });
+        el.revalidate.addEventListener('click', function () { runValidation(2); });
+        el.reviewTest.addEventListener('click', function () {
+          review('test');
+        });
+        el.reviewSend.addEventListener('click', function () {
+          review('send');
+        });
+        ['test', 'send'].forEach(function (kind) {
+          confirmUi[kind].execute.addEventListener('click', function () {
+            execute(kind);
+          });
+          confirmUi[kind].cancel.addEventListener('click', function () {
+            cancel(kind);
+          });
+          confirmUi[kind].consent.addEventListener('change', refreshControls);
+        });
+        el.close.addEventListener('click', function () {
+          google.script.host.close();
+        });
+        [el.sheet, el.draft, el.from, el.replyTo].forEach(function (field) {
+          field.addEventListener('change', function () {
+            if (state.validatedKey !== JSON.stringify(formInput())) {
+              state.validationStep = 1;
+              invalidateValidation();
+            }
+            refreshControls();
+          });
+        });
+        STEPS.forEach(function (i) {
+          byId('step-' + i + '-toggle').addEventListener('click', function () {
+            toggleStep(i);
+          });
+        });
+        byId('operation-banner-action').addEventListener('click', function () {
+          if (liveConfirmation('send')) {
+            openStep(4, true);
+          } else if (liveConfirmation('test')) {
+            openStep(3, true);
+          } else if (running()) {
+            openStep(5, true);
+          }
+        });
+        // "Ir a Envío" solo abre el paso 4: no llama al servidor.
+        el.skipTest.addEventListener('click', function () {
+          openStep(4, true);
+        });
+        // Grupos plegables del radar: solo presentación, sin llamar al servidor.
+        ['excluded', 'invalid', 'rows'].forEach(function (name) {
+          byId('toggle-' + name).addEventListener('click', function () {
+            toggleGroup(name);
+          });
+        });
+
+        loadPanel();
+
+        return {
+          loadPanel: loadPanel,
+          validate: runValidation,
+          reviewTest: function () {
+            review('test');
+          },
+          executeTest: function () {
+            execute('test');
+          },
+          cancelTest: function () {
+            cancel('test');
+          },
+          reviewSend: function () {
+            review('send');
+          },
+          executeSend: function () {
+            execute('send');
+          },
+          cancelSend: function () {
+            cancel('send');
+          },
+          refresh: refreshControls,
+          phase: function () {
+            return derivePhase(state);
+          }
+        };
+      })();
+    </script>
+  </body>
+</html>
