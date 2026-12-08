@@ -64,8 +64,8 @@ El manifest solicita estos scopes:
 |---|---|
 | spreadsheets.currentonly | Leer y actualizar la hoja vinculada. |
 | script.container.ui | Agregar el menú y abrir el panel lateral. |
-| mail.google.com | Leer borradores y alias, y enviar mensajes con GmailApp. Es un permiso amplio sobre el buzón. |
-| drive.readonly | Leer y exportar archivos de Drive vinculados por el operador. Es un permiso amplio de lectura. |
+| mail.google.com | Leer borradores y alias, y enviar mensajes con GmailApp. Es un scope restringido que concede acceso amplio al buzón, no solo a los borradores seleccionados. |
+| drive.readonly | Leer y exportar adjuntos referenciados por el operador. El scope es restringido y permite leer todos los archivos de Drive accesibles para la cuenta. |
 | script.send_mail | Consultar la cuota de envío mediante MailApp. |
 | userinfo.email | Identificar la cuenta ejecutora y vincular la confirmación a esa cuenta. |
 
