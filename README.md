@@ -112,6 +112,8 @@ Si ya tenés un proyecto de Apps Script que querés reutilizar, podés usar `cla
 
 La sintaxis y los requisitos vigentes están en la [documentación oficial de clasp](https://developers.google.com/apps-script/guides/clasp) y en el [repositorio oficial de clasp](https://github.com/google/clasp).
 
+Aviso de compatibilidad: el cliente OAuth predeterminado de `clasp` se deshabilitará el **1 de marzo de 2027**. Desde esa fecha, la opción CLI requerirá un proyecto de Google Cloud y un cliente OAuth propios; seguí la guía oficial [Bring your own project/credentials](https://github.com/google/clasp#bring-your-own-projectcredentials). La instalación manual desde el editor de Apps Script no depende de ese cliente.
+
 Los archivos `.clasp.json` y `.clasprc.json` son locales y están ignorados por Git. No los publiques ni compartas credenciales.
 
 ## Verificación local
