@@ -67,7 +67,7 @@ El manifest solicita permisos amplios para Gmail (`https://mail.google.com/`) y 
 
 ## Instalación
 
-La herramienta se instala como **script vinculado a una hoja**. No es un complemento de Google Workspace Marketplace.
+La herramienta se instala como **script vinculado a una hoja de cada usuario**. Cada persona crea y autoriza su propia copia desde la cuenta de Google con la que usará Gmail y Drive; no se necesita un proyecto central compartido. No es un complemento de Google Workspace Marketplace.
 
 ### Opción A: editor de Apps Script
 
@@ -79,16 +79,30 @@ La herramienta se instala como **script vinculado a una hoja**. No es un complem
 
 ### Opción B: clasp
 
-Requiere Node.js 20 o superior, instalar `@google/clasp` y autorizar la cuenta que administrará el proyecto. Para crear un script vinculado a una hoja existente:
+Requiere Node.js 20 o superior, instalar `@google/clasp` y autorizar la cuenta que administrará el proyecto.
+
+Antes de usar `clasp`, habilitá el acceso a Apps Script API desde [la configuración del panel de Apps Script](https://script.google.com/home/usersettings). Esto permite que las aplicaciones de terceros que autorices administren tus proyectos y despliegues de Apps Script. Habilitalo solo si elegís esta opción; la instalación manual desde el editor no lo requiere. Consultá la [documentación de Google sobre el acceso a la API](https://developers.google.com/apps-script/api/how-tos/enable).
+
+Para crear un script vinculado a una hoja existente, ejecutá desde la raíz del repositorio:
 
 ```bash
 npm install -g @google/clasp
 clasp login
-clasp create-script --title "Mail Merge ZB" --parentId "<ID_DE_LA_HOJA>" --rootDir src
-clasp push
+mkdir .clasp-bootstrap
+clasp create-script --title "Mail Merge ZB" --parentId "<ID_DE_LA_HOJA>" --rootDir .clasp-bootstrap
 ```
 
-Si ya existe un proyecto de Apps Script que querés clonar, usá `clasp clone-script <SCRIPT_ID> --rootDir src` en lugar de crear uno nuevo. La sintaxis y los requisitos vigentes están en la [documentación oficial de clasp](https://developers.google.com/apps-script/guides/clasp).
+El comando descarga archivos iniciales del proyecto remoto en `.clasp-bootstrap` y crea `.clasp.json` en la raíz. **No uses `--rootDir src` en este paso:** `clasp create-script` descarga el manifiesto remoto y puede sobrescribir `src/appsscript.json`.
+
+Después de crear el proyecto:
+
+1. Abrí `.clasp.json` y cambiá `"rootDir"` a `"src"`.
+2. Eliminá la carpeta temporal `.clasp-bootstrap`.
+3. Ejecutá `clasp push` desde la raíz del repositorio para subir los archivos de `src/`.
+
+Si ya tenés un proyecto de Apps Script que querés reutilizar, podés usar `clasp clone-script <SCRIPT_ID> --rootDir .clasp-bootstrap` y seguir los mismos pasos de configuración. Hacelo solo si querés que el contenido de este repositorio reemplace el del proyecto remoto.
+
+La sintaxis y los requisitos vigentes están en la [documentación oficial de clasp](https://developers.google.com/apps-script/guides/clasp) y en el [repositorio oficial de clasp](https://github.com/google/clasp).
 
 Los archivos `.clasp.json` y `.clasprc.json` son locales y están ignorados por Git. No los publiques ni compartas credenciales.
 
