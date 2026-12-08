@@ -329,16 +329,27 @@ Los controles de concurrencia, volumen y temporizadores deben comprobarse en el 
 
 ## Instalación con `clasp` (procedimiento documentado)
 
-Estos pasos documentan cómo preparar **una nueva instalación**. Utilizá una hoja y una cuenta de prueba, revisá los scopes solicitados y confirmá la sintaxis con la versión de `clasp` instalada.
+Estos pasos preparan **una instalación propia** vinculada a una hoja de prueba. Utilizá la cuenta Google que usará Gmail y Drive, revisá los scopes solicitados y confirmá la sintaxis con la versión de `clasp` instalada.
 
-1. Obtener la autorización explícita de los scopes (D-24) y definir la hoja y la cuenta de prueba.
-2. Instalar `clasp` en la máquina del operador autorizado (`npm install -g @google/clasp`) y habilitar la Apps Script API en la configuración de usuario de Apps Script de esa cuenta.
-3. `clasp login` con la cuenta de prueba.
-4. Crear el proyecto vinculado a la hoja de prueba, con `src/` como raíz: `clasp create-script --parentId <id de la hoja de prueba> --rootDir src` (`--parentId` vincula el script a la hoja existente; `--type sheets` crearía una hoja nueva), o vincular uno existente con `clasp clone-script <scriptId> --rootDir src`. Los comandos `create-script` y `clone-script` son los nombres explícitos documentados por `clasp`.
-5. Verificar que `.clasp.json` y `.clasprc.json` **no** queden en Git (ya están en `.gitignore`): contienen el ID del script y credenciales locales.
-6. `clasp push` para subir `src/` (incluido `appsscript.json`).
-7. Abrir la hoja de prueba, recargarla, elegir `Mail Merge → Abrir Mail Merge` y revisar la pantalla de consentimiento contra la lista de scopes.
-8. Recorrer la checklist `verificación en Google` con destinatarios de prueba, empezando por `Validar` con columnas completas y faltantes, la adaptación manual de una hoja con encabezados históricos y una prueba.
-9. Registrar los resultados y recién entonces decidir, con aprobación escrita, un primer uso real.
+1. Instalar `clasp` en la máquina del operador (`npm install -g @google/clasp`).
+2. Para usar `clasp`, habilitar el acceso a Apps Script API desde [la configuración del panel de Apps Script](https://script.google.com/home/usersettings). Esto permite que las aplicaciones de terceros que autorices administren tus proyectos y despliegues. Habilitalo solo si elegís esta opción; la instalación manual desde el editor no lo requiere. Consultá la [documentación de Google sobre el acceso a la API](https://developers.google.com/apps-script/api/how-tos/enable).
+3. `clasp login` con la cuenta que administra la hoja de prueba.
+4. Desde la raíz del repositorio, crear un directorio temporal y un proyecto vinculado a la hoja existente:
 
-Alternativa sin `clasp`: en la hoja de prueba, `Extensiones → Apps Script`, crear un archivo de script por cada archivo `.js` existente en `src/` y un archivo HTML llamado `Sidebar` con el contenido de `src/Sidebar.html`; reemplazar también el manifiesto por el contenido de `src/appsscript.json` (visible activando la casilla `Show "appsscript.json" manifest file in editor` en la configuración del proyecto).
+   ```bash
+   mkdir .clasp-bootstrap
+   clasp create-script --title "Mail Merge ZB" --parentId "<ID_DE_LA_HOJA>" --rootDir .clasp-bootstrap
+   ```
+
+   `--parentId` vincula el script a la hoja existente; no uses `--type sheets`, porque crearía una hoja nueva. El comando descarga archivos iniciales en `.clasp-bootstrap` y crea `.clasp.json` en la raíz.
+
+5. Abrir `.clasp.json` y cambiar `"rootDir"` a `"src"`.
+6. Eliminar `.clasp-bootstrap`. **No uses `--rootDir src` al crear o clonar el proyecto:** `clasp` descarga archivos remotos iniciales y puede sobrescribir `src/appsscript.json` y otros archivos locales.
+7. Ejecutar `clasp push` desde la raíz para subir el contenido de `src/` (incluido el manifiesto).
+8. Verificar que `.clasp.json` y `.clasprc.json` **no** queden en Git (ya están en `.gitignore`): contienen el ID del script y credenciales locales.
+9. Abrir la hoja de prueba, recargarla, elegir `Mail Merge → Abrir Mail Merge` y revisar la pantalla de consentimiento contra la lista de scopes.
+10. Recorrer la checklist `verificación en Google` con datos y destinatarios sintéticos. Registrar los resultados y recién entonces decidir, con aprobación escrita, un primer uso real.
+
+Si querés vincular un proyecto de Apps Script existente, usá `clasp clone-script <SCRIPT_ID> --rootDir .clasp-bootstrap` y repetí los pasos de edición de `.clasp.json`, eliminación del directorio temporal y `clasp push`. Hacelo solo si querés que el contenido de este repositorio reemplace el contenido remoto existente.
+
+Alternativa sin `clasp`: en la hoja de prueba, `Extensiones → Apps Script`, crear un archivo de script por cada archivo `.js` existente en `src/` y un archivo HTML llamado `Sidebar` con el contenido de `src/Sidebar.html`; reemplazar también el manifiesto por el contenido de `src/appsscript.json` (visible activando la casilla `Show "appsscript.json" manifest file in editor` en la configuración del proyecto). Esta alternativa no requiere habilitar Apps Script API.
