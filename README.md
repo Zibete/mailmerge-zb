@@ -69,7 +69,9 @@ El manifest solicita scopes con alcance amplio. Antes de autorizar, tené en cue
 - `https://www.googleapis.com/auth/drive.readonly` permite leer todos los archivos de Drive accesibles para la cuenta, aunque la herramienta solo abre los archivos que el operador referencia como adjuntos.
 - `https://www.googleapis.com/auth/spreadsheets.currentonly` limita el acceso de Sheets a la hoja vinculada.
 
-Google clasifica `mail.google.com` y `drive.readonly` como scopes restringidos. La herramienta no ofrece un OAuth central ni se distribuye como complemento: cada persona crea y autoriza su propia copia. Una distribución centralizada o como aplicación pública puede requerir verificación de OAuth. Consultá la [clasificación oficial de scopes](https://support.google.com/cloud/answer/13464325) y la [guía de verificación para Apps Script](https://developers.google.com/apps-script/guides/client-verification).
+Google clasifica `mail.google.com` y `drive.readonly` como scopes restringidos. Cada persona crea y autoriza su propia copia, por lo que no se utiliza un cliente OAuth central del mantenedor; **esto no garantiza que desaparezca la advertencia de aplicación no verificada**. La documentación de Apps Script indica que una cuenta Gmail que publica un proyecto puede activar el flujo no verificado para usuarios Gmail, incluso cuando el publicador también usa Gmail. Google aplica además un límite de usuarios a ese flujo.
+
+Antes de autorizar, revisá el código y los scopes. Continuá únicamente si confiás en la copia que instalaste y aceptás esos permisos. Eliminar la advertencia para una distribución pública requiere verificar el cliente OAuth y cumplir los requisitos de Google; este repositorio no incluye un cliente OAuth verificado. Consultá la [clasificación oficial de scopes](https://support.google.com/cloud/answer/13464325) y la [guía de verificación para Apps Script](https://developers.google.com/apps-script/guides/client-verification).
 
 Revisá los permisos antes de autorizar el script. La autorización debe corresponder a la cuenta que ejecuta y a los recursos que esa cuenta puede consultar.
 
