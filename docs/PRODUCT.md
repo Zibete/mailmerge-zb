@@ -2,9 +2,9 @@
 
 ## Propósito
 
-Mail Merge ZB es una herramienta independiente de combinación de correspondencia para Google Workspace. Permite preparar y enviar mensajes personalizados desde una pestaña de Google Sheets, utilizando un borrador de Gmail como plantilla y archivos de Google Drive como adjuntos.
+Mail Merge ZB es una herramienta independiente de combinación de correspondencia para Google Sheets, Gmail y Google Drive. Permite preparar y enviar mensajes personalizados desde una pestaña de Sheets, utilizando un borrador de Gmail como plantilla y archivos de Drive como adjuntos.
 
-Se distribuye como un proyecto de Google Apps Script vinculado a la hoja de cada usuario. Su alcance es deliberadamente pequeño: resolver el flujo de mail merge con controles claros, trazabilidad por fila y comportamiento seguro ante errores.
+Se distribuye como un proyecto de Google Apps Script vinculado a la hoja de cada usuario. Cada persona instala y autoriza su propia copia desde su cuenta Google; no depende de un backend ni de una cuenta central del mantenedor. La compatibilidad con cuentas Gmail personales y con Google Workspace debe verificarse por separado. Su alcance es deliberadamente pequeño: resolver el flujo de mail merge con controles claros, trazabilidad por fila y comportamiento seguro ante errores.
 
 ## Flujo principal
 
