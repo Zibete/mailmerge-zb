@@ -104,10 +104,10 @@ test('el repositorio no versiona configuraciones locales ni archivos de credenci
     'credentials.json',
     'token.json',
   ]);
-  const forbiddenExtensions = /\\.(?:pem|key|p12|pfx|jks|crt|cer)$/i;
-  const forbiddenDirectories = /^(?:private-data|local-data|secrets)\\//;
+  const forbiddenExtensions = /\.(?:pem|key|p12|pfx|jks|crt|cer)$/i;
+  const forbiddenDirectories = /^(?:private-data|local-data|secrets)\//;
   const violations = listRepositoryFiles()
-    .map((file) => path.relative(ROOT, file).replace(/\\\\/g, '/'))
+    .map((file) => path.relative(ROOT, file).replace(/\\/g, '/'))
     .filter(function (file) {
       const name = path.posix.basename(file);
       return forbiddenNames.has(name)
