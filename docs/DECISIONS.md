@@ -42,6 +42,7 @@ Este documento resume el contrato de diseño actual. Los identificadores D-xx se
 | D-46 | El progreso en caché no contiene destinatarios; los detalles redactan direcciones antes de recortarse. |
 | D-47 | Si el envío reemplazará valores existentes de Fecha o Detalle, el operador debe consentirlo explícitamente. |
 | D-48 | La ejecución compara los metadatos de Fecha y Detalle con el snapshot; si cambiaron después de confirmar, no los sobrescribe. |
+| D-72 | No reducir scopes mediante cambios aislados del manifest. GmailApp requiere `mail.google.com`; mantener borradores, adjuntos y alias mediante Gmail API requiere `gmail.readonly` más `gmail.send`. Sustituir `drive.readonly` por `drive.file` requiere Drive API, Google Picker y autorización explícita por archivo. Conservar el manifest actual hasta completar pruebas de concepto y aceptación real en Google. |
 
 ## Interfaz
 
