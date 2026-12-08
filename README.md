@@ -128,6 +128,14 @@ Se requiere Node.js 20 o superior. Las pruebas utilizan datos sintéticos y adap
 
 La suite offline no sustituye la aceptación en Apps Script, Sheets, Gmail y Drive. Consultá [`docs/ACCEPTANCE_STATUS.md`](docs/ACCEPTANCE_STATUS.md) y [`docs/OPERATIONS.md`](docs/OPERATIONS.md) antes de utilizar el producto con datos reales.
 
+## Documentación
+
+- [Definición vigente del producto](docs/PRODUCT.md).
+- [Operación e instalación](docs/OPERATIONS.md).
+- [Decisiones técnicas](docs/DECISIONS.md).
+- [Estado de aceptación y pruebas pendientes](docs/ACCEPTANCE_STATUS.md).
+- [Contribuir](CONTRIBUTING.md) y [reportar vulnerabilidades](SECURITY.md).
+
 ## Privacidad y contribuciones
 
 Los ejemplos y fixtures del repositorio utilizan exclusivamente direcciones bajo dominios `.test`. No agregues direcciones reales, nombres de personas o empresas, identificadores privados de Google, credenciales, exportaciones ni procesos internos de terceros.
