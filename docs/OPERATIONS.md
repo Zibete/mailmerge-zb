@@ -286,7 +286,7 @@ La cuota diaria de envíos de Gmail se consulta en cada validación. Si se agota
 
 Estos controles requieren ejecución en Google y no quedan acreditados por la suite offline ni por la vista previa local. Registrá cada resultado antes de declarar la aceptación integral. Utilizá una cuenta y una hoja de prueba, con datos, archivos y destinatarios sintéticos:
 
-1. **Revisar y autorizar los scopes.** `https://mail.google.com/` concede acceso amplio al buzón y `https://www.googleapis.com/auth/drive.readonly` permite leer archivos de Drive accesibles para la cuenta. Antes de **cada instalación**, revisar la pantalla de consentimiento y la política de Workspace aplicable. No autorizar el script si esos permisos exceden lo que la cuenta está dispuesta a conceder.
+1. **Revisar y autorizar los scopes.** `https://mail.google.com/` concede acceso amplio al buzón y `https://www.googleapis.com/auth/drive.readonly` permite leer archivos de Drive accesibles para la cuenta. Antes de **cada instalación**, revisar la pantalla de consentimiento y, si la cuenta pertenece a Google Workspace, las restricciones que pueda aplicar su administrador. No autorizar el script si esos permisos exceden lo que la cuenta está dispuesta a conceder.
 2. Comportamiento real de `LockService.getDocumentLock()` con dos ejecuciones simultáneas (dos envíos, o un envío y una prueba), incluida la espera de `LOCK_WAIT_MS` y la liberación.
 3. Scopes efectivos que pide el proyecto y pantalla de consentimiento real, contra la lista de `src/appsscript.json`.
 4. Alias reales de Gmail como remitente (`from`) y Responder a real.
