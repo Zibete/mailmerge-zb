@@ -96,6 +96,30 @@ test('el repositorio no incorpora archivos binarios ni enlaces simbólicos sin r
   assert.deepEqual(unsupported, []);
 });
 
+test('el repositorio no versiona configuraciones locales ni archivos de credenciales', function () {
+  const forbiddenNames = new Set([
+    '.clasp.json',
+    '.clasprc.json',
+    '.npmrc',
+    'credentials.json',
+    'token.json',
+  ]);
+  const forbiddenExtensions = /\\.(?:pem|key|p12|pfx|jks|crt|cer)$/i;
+  const forbiddenDirectories = /^(?:private-data|local-data|secrets)\\//;
+  const violations = listRepositoryFiles()
+    .map((file) => path.relative(ROOT, file).replace(/\\\\/g, '/'))
+    .filter(function (file) {
+      const name = path.posix.basename(file);
+      return forbiddenNames.has(name)
+        || name === '.env'
+        || (name.startsWith('.env.') && name !== '.env.example')
+        || forbiddenExtensions.test(name)
+        || forbiddenDirectories.test(file);
+    });
+
+  assert.deepEqual(violations, []);
+});
+
 test('los ejemplos del repositorio usan exclusivamente dominios de correo .test', function () {
   const emailPattern = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
   const violations = [];
