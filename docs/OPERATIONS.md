@@ -347,7 +347,7 @@ Estos pasos preparan **una instalación propia** vinculada a una hoja de prueba.
 6. Eliminar `.clasp-bootstrap`. **No uses `--rootDir src` al crear o clonar el proyecto:** `clasp` descarga archivos remotos iniciales y puede sobrescribir `src/appsscript.json` y otros archivos locales.
 7. Ejecutar `clasp push` desde la raíz para subir el contenido de `src/` (incluido el manifiesto).
 8. Verificar que `.clasp.json` y `.clasprc.json` **no** queden en Git (ya están en `.gitignore`): contienen el ID del script y credenciales locales.
-9. Abrir la hoja de prueba, recargarla, elegir `Mail Merge → Abrir Mail Merge` y revisar la pantalla de consentimiento contra la lista de scopes.
+9. Abrir la hoja de prueba, recargarla, elegir `Mail Merge → Abrir Mail Merge` y revisar la pantalla de consentimiento contra la lista de scopes. Con cuentas Gmail personales puede aparecer una advertencia de aplicación no verificada; no asumir que instalar una copia propia la elimina. Continuar solo después de revisar el código y aceptar conscientemente los permisos.
 10. Recorrer la checklist `verificación en Google` con datos y destinatarios sintéticos. Registrar los resultados y recién entonces decidir, con aprobación escrita, un primer uso real.
 
 Si querés vincular un proyecto de Apps Script existente, usá `clasp clone-script <SCRIPT_ID> --rootDir .clasp-bootstrap` y repetí los pasos de edición de `.clasp.json`, eliminación del directorio temporal y `clasp push`. Hacelo solo si querés que el contenido de este repositorio reemplace el contenido remoto existente.
