@@ -352,4 +352,6 @@ Estos pasos preparan **una instalación propia** vinculada a una hoja de prueba.
 
 Si querés vincular un proyecto de Apps Script existente, usá `clasp clone-script <SCRIPT_ID> --rootDir .clasp-bootstrap` y repetí los pasos de edición de `.clasp.json`, eliminación del directorio temporal y `clasp push`. Hacelo solo si querés que el contenido de este repositorio reemplace el contenido remoto existente.
 
+**Aviso de compatibilidad:** el cliente OAuth predeterminado de `clasp` se deshabilitará el **1 de marzo de 2027**. Desde esa fecha, la opción CLI requerirá un proyecto de Google Cloud y un cliente OAuth propios; seguí la guía [Bring your own project/credentials](https://github.com/google/clasp#bring-your-own-projectcredentials). La instalación manual desde el editor no depende de ese cliente.
+
 Alternativa sin `clasp`: en la hoja de prueba, `Extensiones → Apps Script`, crear un archivo de script por cada archivo `.js` existente en `src/` y un archivo HTML llamado `Sidebar` con el contenido de `src/Sidebar.html`; reemplazar también el manifiesto por el contenido de `src/appsscript.json` (visible activando la casilla `Show "appsscript.json" manifest file in editor` en la configuración del proyecto). Esta alternativa no requiere habilitar Apps Script API.
