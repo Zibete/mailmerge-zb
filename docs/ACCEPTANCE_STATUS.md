@@ -25,6 +25,7 @@ Antes de considerar una instalación apta para terceros, verificar y registrar:
 - Si se declara compatibilidad con Google Workspace, repetir la aceptación en un dominio de prueba y registrar las restricciones que pueda aplicar su administrador.
 - La apertura y el funcionamiento del panel en el iframe de Apps Script.
 - La pantalla de consentimiento y los scopes solicitados.
+- Registrar si la cuenta Gmail personal muestra la advertencia de aplicación no verificada; comprobar el flujo de autorización y no prometer que desaparece por instalar una copia propia.
 - La lectura de borradores, alias y remitente.
 - La validación de encabezados, marcadores y destinatarios.
 - La lectura de adjuntos, la exportación a PDF y el control de tamaños.
