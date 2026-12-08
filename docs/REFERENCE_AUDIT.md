@@ -79,3 +79,84 @@ Quotas and supported API features may change; consult current official documenta
 
 ## 7. License and provenance rule
 References are for technical understanding. Prefer fresh implementation. If the agent reuses third-party source, it must preserve license notices, record what was reused, confirm license compatibility, and avoid unlicensed redistribution of proprietary add-on code.
+
+
+## 8. Auditoría de permisos OAuth — 2026-12-08
+
+La revisión se realizó contra el manifest y los servicios usados por el código actual. No se modificó ningún permiso.
+
+### Manifest actual
+
+`src/appsscript.json` declara:
+
+- `spreadsheets.currentonly`: acceso a la hoja vinculada.
+- `script.container.ui`: menú y panel lateral.
+- `mail.google.com/`: requerido por `GmailApp`; permite leer, redactar, enviar y borrar permanentemente mensajes de Gmail.
+- `drive.readonly`: lectura y descarga de archivos de Drive.
+- `script.send_mail`: necesario para consultar la cuota restante mediante `MailApp.getRemainingDailyQuota()`.
+- `userinfo.email`: necesario para obtener la identidad mediante `Session.getEffectiveUser().getEmail()`.
+
+### Gmail: reducción posible, no directa
+
+El servicio integrado `GmailApp` requiere `mail.google.com/`. No es válido reemplazar ese scope en el manifest sin reemplazar también el servicio.
+
+Para las operaciones que hoy realiza el producto, la alternativa de menor privilegio identificada mediante Gmail API es:
+
+- `gmail.readonly`: permite listar y leer borradores, recuperar adjuntos y consultar los alias `sendAs`.
+- `gmail.send`: permite enviar los mensajes generados.
+
+Esta combinación elimina la capacidad de borrar mensajes y evita conceder permisos de modificación general del buzón. Sin embargo, `gmail.readonly` sigue siendo un scope restringido y permite leer el buzón completo; `gmail.send` es sensible.
+
+`gmail.compose` no alcanza por sí solo para el flujo actual: el endpoint de recuperación de adjuntos de Gmail exige `gmail.readonly`, `gmail.modify` o `mail.google.com/`. La migración requiere sustituir `GmailApp` por Gmail API y validar el parseo MIME, cuerpos HTML y texto, imágenes inline, adjuntos, alias/remitente y resultados ambiguos de envío.
+
+### Drive: alternativa de menor privilegio con selección explícita
+
+`DriveApp.getFileById()` forma parte del flujo actual y el producto admite enlaces de Drive escritos directamente en las celdas. El scope `drive.readonly` permite leer y descargar todos los archivos accesibles para la cuenta.
+
+La alternativa `drive.file` es no sensible y limita el acceso a archivos creados, abiertos o seleccionados explícitamente para la aplicación. Los endpoints de Drive API para obtener y exportar archivos admiten ese scope, pero no debe asumirse que pegar un enlace en una celda concede acceso al archivo.
+
+Para mantener el contrato de adjuntos por fila, una opción es usar Drive API avanzada y Google Picker, con los IDs de la hoja preseleccionados para que el usuario autorice archivos concretos. Esta alternativa requiere:
+
+- Reemplazar `DriveApp` por Drive API.
+- Incorporar el paso de selección/autorización de archivos en la interfaz.
+- Usar un proyecto estándar de Google Cloud, habilitar Drive API y configurar Picker.
+- Probar archivos binarios, documentos nativos, exportación PDF, permisos revocados y archivos inaccesibles.
+
+La selección de IDs preexistentes mediante Picker puede reducir fricción, pero no elimina la interacción ni los requisitos de configuración.
+
+### Verificación OAuth y advertencia de aplicación no verificada
+
+Los scopes actuales `mail.google.com` y `drive.readonly` están clasificados como restringidos. La alternativa Gmail propuesta conserva `gmail.readonly`, también restringido; por tanto, reducir el alcance no elimina por sí solo la necesidad de verificación para una aplicación pública.
+
+Según la documentación vigente de Google:
+
+- Una aplicación externa en estado `Testing` solo admite usuarios de prueba y tiene un límite de 100.
+- Una aplicación externa publicada pero no verificada puede ser utilizada por usuarios de Google, pero muestra advertencias cuando solicita scopes sensibles o restringidos y tiene un límite de 100 usuarios.
+- Una aplicación pública verificada deja de mostrar esa advertencia y no está sujeta a ese límite.
+- Los proyectos de Apps Script cuyo propietario y usuarios pertenecen al mismo dominio o cliente de Google Workspace están exentos de verificación.
+- Para solicitar verificación de Apps Script se necesita un proyecto estándar de Google Cloud, un dominio verificado, una página pública que describa la aplicación y su política de privacidad, la pantalla de consentimiento completa y la lista exacta de scopes.
+- La evaluación de seguridad adicional para scopes restringidos aplica cuando los datos se almacenan o transmiten desde o a través de servidores de terceros. La ausencia de backend propio no debe presentarse como una exención automática sin revisar el flujo de datos y la clasificación aplicable.
+
+El estado concreto del consentimiento y la advertencia debe comprobarse con cuentas de prueba Gmail y Google Workspace. Esta auditoría documental no constituye una prueba de autorización real.
+
+### Decisión de esta revisión
+
+Mantener el manifest y el flujo de producto sin cambios. No reducir scopes hasta completar pruebas de concepto separadas para Gmail API y Drive API/Picker, con pruebas offline y aceptación real en Apps Script. La reducción de permisos requiere una revisión de seguridad y una decisión explícita antes de integrarse.
+
+### Fuentes oficiales
+
+- [GmailApp](https://developers.google.com/apps-script/reference/gmail/gmail-app)
+- [Gmail API: drafts.list](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/drafts/list)
+- [Gmail API: drafts.get](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/drafts/get)
+- [Gmail API: messages.attachments.get](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/messages/attachments/get)
+- [Gmail API: messages.send](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/messages/send)
+- [Gmail API: settings.sendAs.list](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/settings/sendAs/list)
+- [Scopes de Gmail API](https://developers.google.com/workspace/gmail/api/auth/scopes)
+- [Scopes de Drive API](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
+- [Google Picker en Apps Script](https://developers.google.com/apps-script/guides/dialogs)
+- [Preselección de archivos en Picker](https://workspaceupdates.googleblog.com/2024/11/new-file-picker-method-for-pre-selecting-google-drive-files.html)
+- [Verificación OAuth de Apps Script](https://developers.google.com/apps-script/guides/client-verification)
+- [Estados de publicación y verificación OAuth](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)
+- [Verificación de scopes restringidos](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification)
+- [MailApp y cuota de envío](https://developers.google.com/apps-script/reference/mail/mail-app)
+- [Session y userinfo.email](https://developers.google.com/apps-script/reference/base/session)
