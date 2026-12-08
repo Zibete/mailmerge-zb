@@ -19,11 +19,15 @@
 
 ### Aceptación en Google
 
-No se ejecutó una nueva instalación, autorización OAuth ni prueba en una hoja real durante esta revisión. Por lo tanto, los escenarios de integración siguen **pendientes** y no se consideran aceptados por la CI. La lista operativa que sigue debe completarse en una cuenta y hoja de prueba, con borradores, destinatarios y archivos sintéticos. El envío de prueba debe dirigirse exclusivamente a la cuenta de prueba autorizada.
+- El responsable confirma que ejecutó las pruebas de instalación/actualización y funcionamiento mediante `clasp` tanto en una cuenta corporativa como en una cuenta personal. Resultado informado: **OK** en ambos entornos.
+- Esta revisión no repitió esas pruebas ni inspeccionó sus logs o deployments; el resultado se registra como aceptación manual reportada por el responsable.
+- La aceptación corresponde al código y a los scopes actuales. No valida las pruebas de concepto pendientes para Gmail API (`gmail.readonly` + `gmail.send`) ni Drive API/Google Picker (`drive.file`).
+- La advertencia y el estado exacto de verificación del consentimiento OAuth no se comprobaron de forma independiente en esta revisión.
+- Las pruebas adicionales de distribución a terceros deben seguir utilizando cuentas y datos sintéticos. Los envíos de aceptación deben dirigirse exclusivamente a la cuenta de prueba autorizada.
 
 ### Seguridad del repositorio
 
-El estado de **Private vulnerability reporting** no pudo verificarse mediante la integración de GitHub disponible y no se modificó. Para comprobarlo, abrir `Settings → Security and quality → Advanced Security → Private vulnerability reporting` en el repositorio. La política `SECURITY.md` conserva el procedimiento alternativo de contacto privado.
+El responsable confirma que ya modificó la configuración de **Private vulnerability reporting** en GitHub. La integración disponible no permitió consultar el valor efectivo de la opción; por lo tanto, este registro acredita el cambio informado, no una verificación independiente de su estado final. La política `SECURITY.md` conserva el procedimiento alternativo de contacto privado.
 
 ## Verificación automatizada
 
