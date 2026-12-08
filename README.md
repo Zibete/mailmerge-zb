@@ -1,6 +1,6 @@
 # Mail Merge ZB
 
-Herramienta open source de combinación de correspondencia para Google Workspace. Envía mensajes personalizados desde Google Sheets mediante un script vinculado a la hoja, usando borradores de Gmail como plantillas y archivos de Google Drive como adjuntos.
+Herramienta open source de combinación de correspondencia para Google Sheets y Gmail. Envía mensajes personalizados desde una hoja mediante Google Apps Script, usando borradores de Gmail como plantillas y archivos de Google Drive como adjuntos.
 
 El objetivo es ofrecer una alternativa pequeña, transparente y mantenible a los complementos comerciales de mail merge, sin convertirse en una plataforma de marketing.
 
